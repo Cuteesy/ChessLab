@@ -555,7 +555,10 @@ impl ChessLab {
                 .h(px(theme::SIZE_HOME_CARD_HEIGHT))
                 .pt(px(theme::SPACE_LG))
                 .px(px(theme::SPACE_XL))
-                .pb(px(theme::SPACE_XL - theme::SIZE_DIVIDER))
+                .pb(px(theme::SPACE_XL
+                    - theme::SIZE_DIVIDER
+                    - theme::SIZE_DIVIDER
+                    - theme::SIZE_DIVIDER))
                 .flex()
                 .flex_col()
                 .items_center();
@@ -567,7 +570,9 @@ impl ChessLab {
                 )))
                 .child(
                     div()
-                        .mt(px(theme::SPACE_MD + theme::SPACE_XXS))
+                        .mt(px(theme::SPACE_MD
+                            + theme::SIZE_DIVIDER
+                            + theme::SIZE_DIVIDER))
                         .text_size(px(theme::FONT_SIZE_BODY))
                         .line_height(px(theme::SPACE_LG))
                         .text_center()
@@ -579,7 +584,9 @@ impl ChessLab {
                     div()
                         .mt(px(theme::SPACE_XXS))
                         .text_size(px(theme::FONT_SIZE_SM))
-                        .line_height(px(theme::SPACE_LG))
+                        .line_height(px(theme::SPACE_LG
+                            + theme::SIZE_DIVIDER
+                            + theme::SIZE_DIVIDER))
                         .text_center()
                         .text_color(ui::color(theme::COLOR_TEXT_DIMMED))
                         .child(*description),
