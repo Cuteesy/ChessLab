@@ -100,7 +100,15 @@ pub(crate) fn chessboard(
                 } else {
                     "black"
                 };
-                let source = format!("pieces/{}_{}.svg", piece.role.char(), colour);
+                let role = match piece.role {
+                    shakmaty::Role::Pawn => "pawn",
+                    shakmaty::Role::Knight => "knight",
+                    shakmaty::Role::Bishop => "bishop",
+                    shakmaty::Role::Rook => "rook",
+                    shakmaty::Role::Queen => "queen",
+                    shakmaty::Role::King => "king",
+                };
+                let source = format!("pieces/{role}_{colour}.svg");
                 cell = cell.child(ui::piece_image(source, piece_size));
             } else if targets.contains(&sq) {
                 let dot = square * TARGET_RATIO;
