@@ -184,7 +184,7 @@ fn eval_bar(height: f32, progress: f32, label: &str, flipped: bool) -> AnyElemen
         .items_end()
         .child(
             div()
-                .pb(px(theme::SPACE_XXS))
+                .pb(px(theme::SPACE_XS))
                 .text_size(px(theme::FONT_SIZE_XS))
                 .text_color(ui::color(theme::COLOR_EVAL_ON_DARK))
                 .child(label.to_string()),

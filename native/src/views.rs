@@ -374,6 +374,7 @@ impl ChessLab {
                 .flex_1()
                 .min_w(px(0.0))
                 .h_full()
+                .overflow_y_scroll()
                 .p(px(theme::SIZE_PAGE_PAD))
                 .child(self.page_content(cx))
         };
@@ -624,7 +625,7 @@ impl ChessLab {
                     .flex_col()
                     .items_center()
                     .justify_center()
-                    .gap(px(theme::SPACE_XXL))
+                    .gap(px(theme::SPACE_XL))
                     .child(ui::icon(
                         "icons/clock.svg",
                         theme::SIZE_ICON_LG,
