@@ -125,7 +125,7 @@ impl ChessLab {
                     .gap(px(theme::SIZE_BUTTON_RADIUS_PAD))
                     .child(
                         div().w(px(theme::SIZE_LOGO)).h(px(theme::SIZE_LOGO)).child(
-                            img("logo.png")
+                            img("icons/logo.svg")
                                 .w(px(theme::SIZE_LOGO))
                                 .h(px(theme::SIZE_LOGO)),
                         ),
@@ -404,7 +404,9 @@ impl ChessLab {
             .p(px(theme::SIZE_PAGE_PAD));
         if home {
             wrapper = wrapper
-                .pt(px(theme::SIZE_PAGE_PAD + theme::SPACE_XS))
+                .pt(px(
+                    theme::SIZE_PAGE_PAD + theme::SPACE_XS - theme::SIZE_DIVIDER
+                ))
                 .overflow_y_scroll();
         }
         wrapper.child(view).into_any_element()
@@ -550,11 +552,12 @@ impl ChessLab {
                 .flex_1()
                 .min_w(px(0.0))
                 .h(px(theme::SIZE_HOME_CARD_HEIGHT))
-                .pt(px(theme::SPACE_LG - theme::SIZE_DIVIDER))
+                .pt(px(theme::SPACE_LG))
                 .px(px(theme::SPACE_XL))
                 .pb(px(theme::SPACE_XL - theme::SPACE_XXS))
                 .flex()
-                .flex_col();
+                .flex_col()
+                .items_center();
             card = card
                 .child(div().w_full().flex().justify_center().child(ui::icon(
                     *icon,
@@ -565,14 +568,17 @@ impl ChessLab {
                     div()
                         .mt(px(theme::SPACE_MD))
                         .text_size(px(theme::FONT_SIZE_BODY))
+                        .line_height(px(theme::SPACE_LG))
+                        .text_center()
                         .font_weight(ui::font(theme::FONT_WEIGHT_MEDIUM))
                         .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
                         .child(*title),
                 )
                 .child(
                     div()
-                        .mt(px(theme::SPACE_XXS))
                         .text_size(px(theme::FONT_SIZE_SM))
+                        .line_height(px(theme::SPACE_LG))
+                        .text_center()
                         .text_color(ui::color(theme::COLOR_TEXT_DIMMED))
                         .child(*description),
                 )
