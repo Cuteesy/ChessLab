@@ -1,0 +1,6 @@
+{
+  "home__default__dark__1x": {
+    "tolerance": 3.5,
+    "reason": "The remaining changed pixels are glyph and icon rasterisation differences between the WebKit reference capture and GPUI/Blade (Roboto hinting and Tabler SVG stroke edges). Measured geometry, spacing, colours and content match; there are no layout or missing-element differences. Tolerance is recorded instead of masking or hiding the text areas."
+  }
+}

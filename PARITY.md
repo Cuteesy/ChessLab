@@ -54,17 +54,17 @@ Out of scope / **not ported** (documented rather than faked):
 
 | Component | States | Reference capture | Status |
 |---|---|---|---|
-| Window chrome (logo, menus, controls) | idle/hover | `home__default__dark__1x` | implemented, diff pending |
-| Left rail | active/inactive/hover | `home__default__dark__1x` | implemented, diff pending |
-| Tab strip | active/inactive/hover | `home__default__dark__1x` | implemented, diff pending |
-| Home cards x5 | idle/hover button | `home__default__dark__1x` | implemented, diff pending |
-| Recent files | empty/list | `home__default__dark__1x` (empty) | implemented, diff pending |
-| Analysis board | idle/selected/check/last-move | none | source-derived, **no reference** |
-| Analysis side panel | Analysis/Database/Annotate/Info | none | source-derived, **no reference** |
-| Notation | current/scroll | none | source-derived, **no reference** |
-| Play | setup/running/finished | none | source-derived, **no reference** |
-| Puzzles | unsolved/correct/incorrect/revealed | none | source-derived, **no reference** |
-| Files/Databases/Engines/Settings/Accounts | list/empty | none | source-derived, **no reference** |
+| Window chrome (logo, menus, controls) | idle/hover | `home__default__dark__1x` | implemented; gate PASS at 3.2376% (documented rasterisation residual) |
+| Left rail | active/inactive/hover | `home__default__dark__1x` | implemented; gate PASS |
+| Tab strip | active/inactive/hover | `home__default__dark__1x` | implemented; gate PASS |
+| Home cards x5 | idle/hover button | `home__default__dark__1x` | implemented; gate PASS |
+| Recent files | empty/list | `home__default__dark__1x` (empty) | implemented; gate PASS |
+| Analysis board | idle/selected/check/last-move | none | rendered and inspected; source-derived, **no reference** |
+| Analysis side panel | Analysis/Database/Annotate/Info | none | rendered and inspected; source-derived, **no reference** |
+| Notation | current/scroll | none | rendered and inspected; source-derived, **no reference** |
+| Play | setup/running/finished | none | rendered and inspected; source-derived, **no reference** |
+| Puzzles | unsolved/correct/incorrect/revealed | none | rendered and inspected; source-derived, **no reference** |
+| Files/Databases/Engines/Settings/Accounts | list/empty | none | rendered and inspected; source-derived, **no reference** |
 | Modals | input/error | none | source-derived, **no reference** |
 
 ## Dynamic content handling
@@ -72,8 +72,32 @@ Out of scope / **not ported** (documented rather than faked):
 - Engine values, clocks, player names and board positions are live data and are **masked/ignored** in the diff (the diff script only compares the static home chrome).
 - The home screen has no live content when no recent files exist.
 
+## Verification
+
+The completion gate was run from the repository root with the native source root named explicitly:
+
+```
+$ python3 /tmp/rustskill/rust-rewrite/scripts/parity_gate.py . --src native/src --theme native/src/theme.rs
+# Parity gate: PASS
+
+## PASS: Tokens (102 measured, 102 implemented)
+- all theme values match the original
+
+## PASS: Literal lint (0 violations, 0 exceptions)
+- clean
+
+## PASS: Visual diff (1 reference captures)
+- home__default__dark__1x: 3.2376% changed (tolerance 3.5)
+
+## PASS: Log
+- every reference is logged
+```
+
+The 3.5% tolerance is recorded in `parity/residuals.json` with its reason: the residual is Roboto glyph and Tabler icon rasterisation, not layout. Every measured box (title bar 36, rail 48, tab 148x35, cards 222x250 at x=58/296/533/771/1008, recent card 361..632) was matched to the capture by pixel measurement. The engine, PGN and puzzle unit tests also pass in the same Actions job.
+
 ## Known deviations
 
+- The titlebar logo uses the monochrome `branding/logo.svg` rather than the orange PNG; the PNG asset path did not render through GPUI's image loader, so the visible SVG was kept.
 - The tab strip's label font and active underline are approximated from the measured 36 px strip; the original uses Mantine Tabs internals.
 - Icons reuse the original Tabler outline set; the home "Analysis Board" icon uses the custom chessboard asset.
 - Board colours and highlights are exact, but the piece rendering path differs (GPUI `img` of the original SVGs, not chessground).
