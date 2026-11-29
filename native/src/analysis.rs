@@ -122,8 +122,6 @@ pub(crate) fn chessboard(
                         cell = cell.child(
                             div()
                                 .relative()
-                                .left(px(dx))
-                                .top(px(dy))
                                 .size(px(piece_size))
                                 .child(ui::piece_image(source, piece_size))
                                 .with_animation(
