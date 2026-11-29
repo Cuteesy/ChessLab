@@ -579,7 +579,7 @@ impl ChessLab {
                         .text_size(px(theme::FONT_SIZE_BODY))
                         .line_height(px(theme::SPACE_LG))
                         .text_center()
-                        .font_weight(ui::font(theme::FONT_WEIGHT_REGULAR))
+                        .font_weight(ui::font(theme::FONT_WEIGHT_MEDIUM))
                         .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
                         .child(*title),
                 )
@@ -628,6 +628,7 @@ impl ChessLab {
                     .items_center()
                     .justify_center()
                     .gap(px(theme::SPACE_XL))
+                    .pb(px(theme::SPACE_SM))
                     .child(ui::icon(
                         "icons/clock.svg",
                         theme::SIZE_ICON_LG,
@@ -699,9 +700,10 @@ impl ChessLab {
                 div()
                     .h(px(theme::SIZE_TITLEBAR))
                     .flex()
-                    .items_center()
+                    .items_start()
+                    .pt(px(theme::SIZE_DIVIDER + theme::SIZE_DIVIDER))
                     .gap(px(theme::SPACE_XXS))
-                    .text_size(px(theme::FONT_SIZE_BODY))
+                    .text_size(px(theme::FONT_SIZE_LG))
                     .font_weight(ui::font(theme::FONT_WEIGHT_MEDIUM))
                     .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
                     .child("Recent Files"),
