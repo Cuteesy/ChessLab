@@ -125,6 +125,7 @@ pub(crate) fn chessboard(
                                 .left(px(dx))
                                 .top(px(dy))
                                 .size(px(piece_size))
+                                .child(ui::piece_image(source, piece_size))
                                 .with_animation(
                                     ElementId::named_usize("piece-anim", anim.seq as usize),
                                     Animation::new(std::time::Duration::from_millis(
@@ -142,8 +143,7 @@ pub(crate) fn chessboard(
                                         let rest = 1.0 - t;
                                         this.left(px(dx * rest)).top(px(dy * rest))
                                     },
-                                )
-                                .child(ui::piece_image(source, piece_size)),
+                                ),
                         );
                     } else {
                         cell = cell.child(ui::piece_image(source, piece_size));

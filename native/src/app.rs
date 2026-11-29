@@ -11,6 +11,7 @@ use shakmaty::{Color, Position, Square};
 
 use crate::chess::GameState;
 use crate::engine::Engine;
+use crate::theme;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {

@@ -255,6 +255,8 @@ impl GameState {
             index: 0,
             headers,
             dirty: false,
+            anim: None,
+            anim_seq: 0,
         };
 
         for token in san_tokens(&movetext) {
@@ -269,6 +271,7 @@ impl GameState {
             let _ = game.push(mv);
         }
         game.index = game.positions.len() - 1;
+        game.anim = None;
         game.dirty = false;
         Ok(game)
     }
