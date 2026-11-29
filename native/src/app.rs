@@ -89,6 +89,137 @@ pub struct AnalysisTab {
     pub origin: Option<PathBuf>,
 }
 
+pub struct FloatingBoard {
+    position: shakmaty::Chess,
+    orientation: bool,
+    last: Option<(Square, Square)>,
+    score: Option<String>,
+    depth: Option<u32>,
+}
+
+impl FloatingBoard {
+    pub fn new(
+        position: shakmaty::Chess,
+        orientation: bool,
+        last: Option<(Square, Square)>,
+        score: Option<String>,
+        depth: Option<u32>,
+    ) -> Self {
+        Self {
+            position,
+            orientation,
+            last,
+            score,
+            depth,
+        }
+    }
+}
+
+impl Render for FloatingBoard {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let viewport = window.viewport_size();
+        let board = (f32::from(viewport.width) - theme::SPACE_SM * 2.0)
+            .min(f32::from(viewport.height) - theme::SIZE_TITLEBAR - theme::SPACE_SM * 2.0);
+        let turn = if self.position.turn() == Color::White {
+            "White to move"
+        } else {
+            "Black to move"
+        };
+        let score = self.score.clone().unwrap_or_default();
+        let depth = self
+            .depth
+            .map(|depth| format!("d{depth}"))
+            .unwrap_or_default();
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .bg(ui::color(theme::COLOR_BG_BASE))
+            .font_family(theme::FONT_FAMILY)
+            .text_size(px(theme::FONT_SIZE_BODY))
+            .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .justify_between()
+                    .items_center()
+                    .h(px(theme::SIZE_TITLEBAR))
+                    .px(px(theme::SPACE_XS))
+                    .bg(ui::color(theme::COLOR_BG_SURFACE))
+                    .border_b_1()
+                    .border_color(ui::color(theme::COLOR_BORDER_SUBTLE))
+                    .window_control_area(WindowControlArea::Drag)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(theme::SPACE_XS))
+                            .child(
+                                div()
+                                    .text_size(px(theme::FONT_SIZE_XS))
+                                    .font_weight(gpui::FontWeight::BOLD)
+                                    .child("ChessLab Float"),
+                            )
+                            .child(ui::dimmed(turn, theme::FONT_SIZE_XS)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap(px(theme::SPACE_XS))
+                            .when(!score.is_empty(), |this| {
+                                this.child(
+                                    div()
+                                        .text_size(px(theme::FONT_SIZE_XS))
+                                        .font_weight(gpui::FontWeight::BOLD)
+                                        .child(score),
+                                )
+                            })
+                            .when(!depth.is_empty(), |this| {
+                                this.child(ui::dimmed(depth, theme::FONT_SIZE_XS))
+                            })
+                            .child(
+                                div()
+                                    .id("float-close")
+                                    .size(px(theme::SIZE_ICON_SM))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .cursor_pointer()
+                                    .rounded(px(theme::RADIUS_INPUT))
+                                    .hover(|this| this.bg(ui::color(theme::COLOR_BG_SURFACE_HOVER)))
+                                    .on_click(|_, window, _| window.remove_window())
+                                    .child("×"),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .p(px(theme::SPACE_SM))
+                    .child(crate::analysis::chessboard(
+                        &self.position,
+                        self.orientation,
+                        None,
+                        self.last,
+                        &[],
+                        board,
+                        true,
+                        true,
+                        None,
+                        0.0,
+                        |_, _, _| {},
+                    )),
+            )
+    }
+}
+
 pub struct PlayTab {
     pub game: GameState,
     pub player: Color,
@@ -1286,7 +1417,51 @@ impl ChessLab {
             MenuAction::ToggleSidebar => self.show_sidebar = !self.show_sidebar,
             MenuAction::ToggleTabBar => self.show_tabbar = !self.show_tabbar,
             MenuAction::FloatingBoard => {
-                self.push_toast("Floating board is not ported yet".to_string())
+                if let Some(tab) = self.active_analysis() {
+                    let position = tab.game.current().clone();
+                    let orientation = tab.flipped;
+                    let last = tab.game.last_move();
+                    let (score, depth) = self
+                        .engine
+                        .as_ref()
+                        .map(|engine| {
+                            (
+                                Some(crate::analysis::score_label(
+                                    engine.info.cp,
+                                    engine.info.mate,
+                                )),
+                                Some(engine.info.depth),
+                            )
+                        })
+                        .unwrap_or((None, None));
+                    let bounds = Bounds::centered(None, size(px(360.0), px(420.0)), cx);
+                    let _ = cx.open_window(
+                        WindowOptions {
+                            window_bounds: Some(WindowBounds::Windowed(bounds)),
+                            titlebar: Some(TitlebarOptions {
+                                title: Some("ChessLab Float".into()),
+                                appears_transparent: false,
+                                traffic_light_position: None,
+                            }),
+                            window_background: WindowBackgroundAppearance::Opaque,
+                            window_decorations: Some(WindowDecorations::Client),
+                            app_id: Some("org.chesslab.app".into()),
+                            is_resizable: true,
+                            ..Default::default()
+                        },
+                        move |_, cx| {
+                            cx.new(|_| {
+                                FloatingBoard::new(
+                                    position.clone(),
+                                    orientation,
+                                    last,
+                                    score,
+                                    depth,
+                                )
+                            })
+                        },
+                    );
+                }
             }
             MenuAction::Reload => self.reload_session(),
             MenuAction::Fullscreen => window.toggle_fullscreen(),

@@ -285,7 +285,7 @@ fn white_pov(cp: Option<i32>, mate: Option<i32>, turn: Color) -> (i32, Option<i3
     (cp.unwrap_or(0) * sign, mate.map(|value| value * sign))
 }
 
-fn score_label(cp: i32, mate: Option<i32>) -> String {
+pub(crate) fn score_label(cp: i32, mate: Option<i32>) -> String {
     if let Some(mate) = mate {
         return if mate > 0 {
             format!("M{mate}")
