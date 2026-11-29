@@ -154,7 +154,7 @@ impl ChessLab {
                     .bg(ui::color(theme::COLOR_PRIMARY_LIGHT_BG))
                     .text_size(px(theme::FONT_SIZE_XS))
                     .text_color(ui::color(theme::COLOR_PRIMARY_TEXT))
-                    .child(themes)
+                    .child(themes.clone())
                     .into_any_element(),
             );
         }

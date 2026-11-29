@@ -784,7 +784,7 @@ impl ChessLab {
                 if comment.is_empty() {
                     "No comment on this move".to_string()
                 } else {
-                    comment
+                    comment.clone()
                 },
                 theme::FONT_SIZE_SM,
             )

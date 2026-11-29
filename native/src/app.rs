@@ -9,7 +9,7 @@ use std::{
 use gpui::{prelude::*, *};
 use shakmaty::{Color, Position, Square};
 
-use crate::chess::{self, GameState};
+use crate::chess::GameState;
 use crate::engine::Engine;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -952,7 +952,7 @@ impl ChessLab {
                     .map(str::to_string)
                     .collect();
                 match GameState::from_fen(&fen) {
-                    Ok(game) if !solution.is_empty() => {
+                    Ok(_game) if !solution.is_empty() => {
                         self.close_modal();
                         let puzzle = Puzzle {
                             id: 0,
