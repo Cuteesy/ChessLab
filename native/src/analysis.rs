@@ -210,6 +210,10 @@ pub(crate) fn chessboard(
             }
             pieces.push(
                 div()
+                    .id(ElementId::named_usize(
+                        "piece-hit",
+                        (row * 8 + col) as usize,
+                    ))
                     .absolute()
                     .left(px(left))
                     .top(px(top))
