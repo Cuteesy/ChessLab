@@ -58,6 +58,13 @@ impl Headers {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct MoveAnimation {
+    pub from: Square,
+    pub to: Square,
+    pub seq: u64,
+}
+
 #[derive(Clone, Debug)]
 pub struct GameState {
     /// positions[0] is the root, positions[n] is after n plies.
@@ -68,6 +75,9 @@ pub struct GameState {
     pub index: usize,
     pub headers: Headers,
     pub dirty: bool,
+    /// The last piece movement to animate on the board, if any.
+    pub anim: Option<MoveAnimation>,
+    pub anim_seq: u64,
 }
 
 impl Default for GameState {
@@ -86,6 +96,8 @@ impl GameState {
             index: 0,
             headers: Headers::default(),
             dirty: false,
+            anim: None,
+            anim_seq: 0,
         }
     }
 
@@ -98,6 +110,8 @@ impl GameState {
             index: 0,
             headers: Headers::default(),
             dirty: false,
+            anim: None,
+            anim_seq: 0,
         };
         if fen.trim() != START_FEN {
             game.headers.set("FEN", fen.trim());
@@ -147,6 +161,12 @@ impl GameState {
         self.squares.push((from, to));
         self.index += 1;
         self.dirty = true;
+        self.anim = Some(MoveAnimation {
+            from,
+            to,
+            seq: self.anim_seq,
+        });
+        self.anim_seq += 1;
         Ok(san)
     }
 
@@ -159,21 +179,44 @@ impl GameState {
     }
 
     pub fn back(&mut self) {
-        self.index = self.index.saturating_sub(1);
+        if self.index == 0 {
+            return;
+        }
+        if let Some((from, to)) = self.squares.get(self.index - 1) {
+            self.anim = Some(MoveAnimation {
+                from: *to,
+                to: *from,
+                seq: self.anim_seq,
+            });
+            self.anim_seq += 1;
+        }
+        self.index -= 1;
     }
 
     pub fn forward(&mut self) {
         if self.index + 1 < self.positions.len() {
+            if let Some((from, to)) = self.squares.get(self.index) {
+                self.anim = Some(MoveAnimation {
+                    from: *from,
+                    to: *to,
+                    seq: self.anim_seq,
+                });
+                self.anim_seq += 1;
+            }
             self.index += 1;
         }
     }
 
     pub fn to_start(&mut self) {
         self.index = 0;
+        self.anim = None;
+        self.anim_seq += 1;
     }
 
     pub fn to_end(&mut self) {
         self.index = self.positions.len() - 1;
+        self.anim = None;
+        self.anim_seq += 1;
     }
 
     /// Load a PGN, keeping every tag and every mainline move.
@@ -370,8 +413,7 @@ pub fn square_name(square: Square) -> String {
 
 pub fn rank_from_top(square: Square, flipped: bool) -> u32 {
     let rank = square.rank().to_u32();
-    let file = square.file().to_u32();
-    if flipped { file } else { 7 - rank }
+    if flipped { rank } else { 7 - rank }
 }
 
 pub fn file_from_left(square: Square, flipped: bool) -> u32 {

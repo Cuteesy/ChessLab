@@ -69,11 +69,19 @@ impl ChessLab {
 
     pub(crate) fn play_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let viewport = window.viewport_size();
-        let content_w = f32::from(viewport.width) - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
-        let content_h = f32::from(viewport.height)
-            - theme::SIZE_TITLEBAR
-            - theme::SIZE_TABBAR
-            - theme::SIZE_PAGE_PAD * 2.0;
+        let rail = if self.show_sidebar {
+            theme::SIZE_RAIL
+        } else {
+            0.0
+        };
+        let tabbar = if self.show_tabbar {
+            theme::SIZE_TABBAR
+        } else {
+            0.0
+        };
+        let content_w = f32::from(viewport.width) - rail - theme::SIZE_PAGE_PAD * 2.0;
+        let content_h =
+            f32::from(viewport.height) - theme::SIZE_TITLEBAR - tabbar - theme::SIZE_PAGE_PAD * 2.0;
         let board_size = (content_w - theme::SIZE_MODAL_WIDTH - theme::SIZE_ANALYSIS_GAP)
             .min(content_h - theme::SIZE_BOARD_BAR_HEIGHT * 2.0 - theme::SPACE_SM)
             .max(theme::SIZE_EMPTY_HEIGHT);
@@ -94,6 +102,8 @@ impl ChessLab {
             board_size,
             self.settings.show_coordinates,
             self.settings.highlight_last_move,
+            self.play.game.anim,
+            self.settings.piece_animation.duration_ms(),
             cx.listener(|this, square: &Square, _window, _cx| {
                 this.play_click(*square);
             }),

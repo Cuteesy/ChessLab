@@ -172,11 +172,65 @@ pub struct PuzzleTab {
     pub flipped_override: Option<bool>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PieceAnimation {
+    None,
+    Fast,
+    Normal,
+    Slow,
+}
+
+impl PieceAnimation {
+    pub const ALL: [PieceAnimation; 4] = [
+        PieceAnimation::None,
+        PieceAnimation::Fast,
+        PieceAnimation::Normal,
+        PieceAnimation::Slow,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            PieceAnimation::None => "None",
+            PieceAnimation::Fast => "Fast",
+            PieceAnimation::Normal => "Normal",
+            PieceAnimation::Slow => "Slow",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            PieceAnimation::None => "none",
+            PieceAnimation::Fast => "fast",
+            PieceAnimation::Normal => "normal",
+            PieceAnimation::Slow => "slow",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Self {
+        match key {
+            "none" => PieceAnimation::None,
+            "fast" => PieceAnimation::Fast,
+            "slow" => PieceAnimation::Slow,
+            _ => PieceAnimation::Normal,
+        }
+    }
+
+    pub fn duration_ms(self) -> f32 {
+        match self {
+            PieceAnimation::None => 0.0,
+            PieceAnimation::Fast => theme::MOTION_PIECE_FAST,
+            PieceAnimation::Normal => theme::MOTION_PIECE_NORMAL,
+            PieceAnimation::Slow => theme::MOTION_PIECE_SLOW,
+        }
+    }
+}
+
 pub struct Settings {
     pub show_coordinates: bool,
     pub highlight_last_move: bool,
     pub show_destinations: bool,
     pub auto_save: bool,
+    pub piece_animation: PieceAnimation,
     pub engine_path: String,
 }
 
@@ -187,6 +241,7 @@ impl Default for Settings {
             highlight_last_move: true,
             show_destinations: true,
             auto_save: true,
+            piece_animation: PieceAnimation::Normal,
             engine_path: String::new(),
         }
     }
@@ -223,6 +278,7 @@ pub enum ModalKind {
     NewPuzzle,
     NewDatabase,
     Annotate,
+    ClearSavedData,
     About,
     ConfirmQuit,
 }
@@ -277,6 +333,14 @@ pub enum MenuAction {
     ToggleDestinations,
     FlipBoard,
     Settings,
+    ToggleSidebar,
+    ToggleTabBar,
+    FloatingBoard,
+    Reload,
+    Fullscreen,
+    UpstreamProject,
+    ClearSavedData,
+    OpenLogs,
     About,
 }
 
@@ -284,28 +348,39 @@ impl MenuAction {
     pub fn label(self) -> &'static str {
         match self {
             MenuAction::NewTab => "New Tab",
-            MenuAction::OpenFile => "Open File...",
+            MenuAction::OpenFile => "Open File",
             MenuAction::ImportPgn => "Import PGN...",
             MenuAction::LoadFen => "Load FEN...",
             MenuAction::SavePgn => "Save PGN",
-            MenuAction::Quit => "Quit",
+            MenuAction::Quit => "Exit",
             MenuAction::ToggleCoordinates => "Show Coordinates",
             MenuAction::ToggleLastMove => "Highlight Last Move",
             MenuAction::ToggleDestinations => "Show Legal Moves",
             MenuAction::FlipBoard => "Flip Board",
             MenuAction::Settings => "Settings",
-            MenuAction::About => "About ChessLab",
+            MenuAction::ToggleSidebar => "Toggle Sidebar",
+            MenuAction::ToggleTabBar => "Toggle Tab Bar",
+            MenuAction::FloatingBoard => "Floating board",
+            MenuAction::Reload => "Reload",
+            MenuAction::Fullscreen => "Toggle Fullscreen",
+            MenuAction::UpstreamProject => "Upstream project",
+            MenuAction::ClearSavedData => "Clear saved data",
+            MenuAction::OpenLogs => "Open Logs",
+            MenuAction::About => "About",
         }
     }
 
     pub fn shortcut(self) -> &'static str {
         match self {
-            MenuAction::NewTab => "Ctrl+N",
+            MenuAction::NewTab => "Ctrl+T",
             MenuAction::OpenFile => "Ctrl+O",
             MenuAction::ImportPgn => "Ctrl+Shift+O",
             MenuAction::LoadFen => "Ctrl+Shift+F",
             MenuAction::SavePgn => "Ctrl+S",
-            MenuAction::Quit => "Ctrl+Q",
+            MenuAction::ToggleSidebar => "Ctrl+Shift+B",
+            MenuAction::ToggleTabBar => "Ctrl+Shift+T",
+            MenuAction::Reload => "Ctrl+R",
+            MenuAction::Fullscreen => "F11",
             MenuAction::FlipBoard => "F",
             _ => "",
         }
@@ -339,6 +414,9 @@ pub struct ChessLab {
     pub(crate) config_dir: PathBuf,
     pub(crate) window_maximized: bool,
     pub(crate) hint_depth: u32,
+    pub(crate) piece_animation_menu: bool,
+    pub(crate) show_sidebar: bool,
+    pub(crate) show_tabbar: bool,
 }
 
 impl ChessLab {
@@ -419,6 +497,9 @@ impl ChessLab {
             config_dir,
             window_maximized: false,
             hint_depth: 20,
+            piece_animation_menu: false,
+            show_sidebar: true,
+            show_tabbar: true,
         };
         app.spawn_engine();
         app
@@ -930,11 +1011,12 @@ impl ChessLab {
     pub(crate) fn persist_settings(&mut self) {
         self.settings.engine_path = self.settings.engine_path.trim().to_string();
         let text = format!(
-            "show_coordinates={}\nhighlight_last_move={}\nshow_destinations={}\nauto_save={}\nengine_path={}\n",
+            "show_coordinates={}\nhighlight_last_move={}\nshow_destinations={}\nauto_save={}\npiece_animation={}\nengine_path={}\n",
             self.settings.show_coordinates,
             self.settings.highlight_last_move,
             self.settings.show_destinations,
             self.settings.auto_save,
+            self.settings.piece_animation.key(),
             self.settings.engine_path,
         );
         let _ = fs::write(self.config_dir.join("settings.conf"), text);
@@ -981,6 +1063,14 @@ impl ChessLab {
         };
         match modal.kind {
             ModalKind::About => self.close_modal(),
+            ModalKind::ClearSavedData => {
+                let _ = fs::remove_file(self.config_dir.join("settings.conf"));
+                let _ = fs::remove_file(self.data_dir.join("recent.txt"));
+                self.settings = Settings::default();
+                self.recent.clear();
+                self.reload_session();
+                self.push_toast("Saved data cleared".to_string());
+            }
             ModalKind::ConfirmQuit => cx.quit(),
             ModalKind::ImportPgn => {
                 let path = field(0);
@@ -1192,8 +1282,54 @@ impl ChessLab {
             }
             MenuAction::FlipBoard => self.flip_active(),
             MenuAction::Settings => self.set_page(Page::Settings),
+            MenuAction::ToggleSidebar => self.show_sidebar = !self.show_sidebar,
+            MenuAction::ToggleTabBar => self.show_tabbar = !self.show_tabbar,
+            MenuAction::FloatingBoard => {
+                self.push_toast("Floating board is not ported yet".to_string())
+            }
+            MenuAction::Reload => self.reload_session(),
+            MenuAction::Fullscreen => window.toggle_fullscreen(),
+            MenuAction::UpstreamProject => {
+                let _ = std::process::Command::new("xdg-open")
+                    .arg("https://github.com/franciscoBSalgueiro/en-croissant")
+                    .spawn();
+            }
+            MenuAction::ClearSavedData => {
+                self.open_modal(Modal::new(ModalKind::ClearSavedData, "Clear saved data"))
+            }
+            MenuAction::OpenLogs => self.open_logs(),
             MenuAction::About => self.open_modal(Modal::new(ModalKind::About, "About ChessLab")),
         }
+    }
+
+    fn reload_session(&mut self) {
+        self.tabs = vec![Tab {
+            kind: TabKind::Home,
+            title: "New Tab".into(),
+        }];
+        self.active_tab = 0;
+        self.analyses.clear();
+        self.play = PlayTab::new();
+        if let Some(first) = self.puzzles.first().cloned() {
+            self.puzzle.load(first);
+        }
+        self.page = Page::Home;
+        self.modal = None;
+        self.menu = None;
+        self.db_open = None;
+        self.engine_fen = None;
+    }
+
+    fn open_logs(&mut self) {
+        let path = self.data_dir.join("logs");
+        let _ = fs::create_dir_all(&path);
+        let file = path.join("chesslab.log");
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&file);
+        let _ = std::process::Command::new("xdg-open").arg(&file).spawn();
+        self.push_toast(format!("Opened logs in {}", file.display()));
     }
 
     pub(crate) fn flip_active(&mut self) {
@@ -1326,8 +1462,43 @@ impl ChessLab {
 
         if ctrl {
             match (key, shift) {
-                ("n", _) => {
-                    self.new_analysis();
+                ("t", false) => {
+                    self.new_home_tab();
+                    cx.stop_propagation();
+                }
+                ("t", true) => {
+                    self.show_tabbar = !self.show_tabbar;
+                    cx.stop_propagation();
+                }
+                ("b", true) => {
+                    self.show_sidebar = !self.show_sidebar;
+                    cx.stop_propagation();
+                }
+                ("w", false) => {
+                    self.close_tab(self.active_tab);
+                    cx.stop_propagation();
+                }
+                ("r", false) => {
+                    self.reload_session();
+                    cx.stop_propagation();
+                }
+                ("k", false) => {
+                    if let Some(pgn) = self.active_analysis().map(|tab| tab.game.to_pgn()) {
+                        cx.write_to_clipboard(ClipboardItem::new_string(pgn));
+                        self.push_toast("PGN copied".to_string());
+                    }
+                    cx.stop_propagation();
+                }
+                ("tab", _) => {
+                    if !self.tabs.is_empty() {
+                        let len = self.tabs.len();
+                        self.active_tab = if shift {
+                            (self.active_tab + len - 1) % len
+                        } else {
+                            (self.active_tab + 1) % len
+                        };
+                        self.page = Page::Home;
+                    }
                     cx.stop_propagation();
                 }
                 ("o", false) => {
@@ -1365,6 +1536,7 @@ impl ChessLab {
         }
 
         match key {
+            "f11" => window.toggle_fullscreen(),
             "f" => self.flip_active(),
             "left" | "arrowleft" => self.step_back(),
             "right" | "arrowright" => self.step_forward(),
@@ -1497,6 +1669,9 @@ fn load_settings(path: &Path) -> Settings {
                 "highlight_last_move" => settings.highlight_last_move = flag,
                 "show_destinations" => settings.show_destinations = flag,
                 "auto_save" => settings.auto_save = flag,
+                "piece_animation" => {
+                    settings.piece_animation = PieceAnimation::from_key(value.trim())
+                }
                 "engine_path" => settings.engine_path = value.trim().to_string(),
                 _ => {}
             }

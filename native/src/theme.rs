@@ -296,6 +296,15 @@ pub const LAYOUT_ANALYSIS_LEFT: f32 = 0.55;
 /// token: motion.fast
 pub const MOTION_FAST: f32 = 100.0;
 
+/// token: motion.piece_animation.fast
+pub const MOTION_PIECE_FAST: f32 = 120.0;
+
+/// token: motion.piece_animation.normal
+pub const MOTION_PIECE_NORMAL: f32 = 200.0;
+
+/// token: motion.piece_animation.slow
+pub const MOTION_PIECE_SLOW: f32 = 400.0;
+
 /// token: size.window_width
 pub const SIZE_WINDOW_WIDTH: f32 = 1240.0;
 

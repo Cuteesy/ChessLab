@@ -4,7 +4,7 @@ use std::process::Command;
 
 use gpui::{prelude::*, *};
 
-use crate::app::{ChessLab, MenuAction, MenuKind, Modal, ModalKind, Page, TabKind};
+use crate::app::{ChessLab, MenuAction, MenuKind, Modal, ModalKind, Page, PieceAnimation, TabKind};
 use crate::engine::Engine;
 use crate::theme;
 use crate::ui;
@@ -183,22 +183,20 @@ impl ChessLab {
 
     fn menu_items(menu: MenuKind) -> Vec<MenuAction> {
         match menu {
-            MenuKind::File => vec![
-                MenuAction::NewTab,
-                MenuAction::OpenFile,
-                MenuAction::ImportPgn,
-                MenuAction::LoadFen,
-                MenuAction::SavePgn,
-                MenuAction::Quit,
-            ],
+            MenuKind::File => vec![MenuAction::NewTab, MenuAction::OpenFile, MenuAction::Quit],
             MenuKind::View => vec![
-                MenuAction::ToggleCoordinates,
-                MenuAction::ToggleLastMove,
-                MenuAction::ToggleDestinations,
-                MenuAction::FlipBoard,
-                MenuAction::Settings,
+                MenuAction::ToggleSidebar,
+                MenuAction::ToggleTabBar,
+                MenuAction::FloatingBoard,
+                MenuAction::Reload,
+                MenuAction::Fullscreen,
             ],
-            MenuKind::Help => vec![MenuAction::About],
+            MenuKind::Help => vec![
+                MenuAction::UpstreamProject,
+                MenuAction::ClearSavedData,
+                MenuAction::OpenLogs,
+                MenuAction::About,
+            ],
         }
     }
 
@@ -210,10 +208,13 @@ impl ChessLab {
         };
         let mut rows: Vec<AnyElement> = Vec::new();
         for (index, action) in Self::menu_items(menu).into_iter().enumerate() {
-            if action == MenuAction::SavePgn || action == MenuAction::Quit {
-                if index > 0 {
-                    rows.push(ui::divider().into_any_element());
-                }
+            let separator = match menu {
+                MenuKind::File => action == MenuAction::Quit,
+                MenuKind::Help => action == MenuAction::About,
+                MenuKind::View => false,
+            };
+            if separator && index > 0 {
+                rows.push(ui::divider().into_any_element());
             }
             let shortcut = action.shortcut();
             let active = matches!(
@@ -366,7 +367,9 @@ impl ChessLab {
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let content: AnyElement = if self.page == Page::Home {
             let mut column = div().flex_1().min_w(px(0.0)).h_full().flex().flex_col();
-            column = column.child(self.tab_strip(cx));
+            if self.show_tabbar {
+                column = column.child(self.tab_strip(cx));
+            }
             column = column.child(self.tab_content(window, cx));
             column.into_any_element()
         } else {
@@ -381,14 +384,11 @@ impl ChessLab {
                 .into_any_element()
         };
 
-        div()
-            .flex_1()
-            .min_h(px(0.0))
-            .flex()
-            .flex_row()
-            .child(self.sidebar(cx))
-            .child(content)
-            .into_any_element()
+        let mut row = div().flex_1().min_h(px(0.0)).flex().flex_row();
+        if self.show_sidebar {
+            row = row.child(self.sidebar(cx));
+        }
+        row.child(content).into_any_element()
     }
 
     fn tab_content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -1378,6 +1378,103 @@ impl ChessLab {
             cx,
             |this| this.toggle_destinations(),
         ));
+
+        let animation_open = self.piece_animation_menu;
+        let animation = self.settings.piece_animation;
+        let mut animation_options: Vec<AnyElement> = Vec::new();
+        for (index, option) in PieceAnimation::ALL.into_iter().enumerate() {
+            animation_options.push(
+                div()
+                    .id(ElementId::named_usize("animation-option", index))
+                    .h(px(theme::SIZE_INPUT_HEIGHT))
+                    .px(px(theme::SPACE_XS))
+                    .flex()
+                    .items_center()
+                    .cursor_pointer()
+                    .rounded(px(theme::RADIUS_INPUT))
+                    .text_size(px(theme::FONT_SIZE_SM))
+                    .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
+                    .hover(|this| this.bg(ui::color(theme::COLOR_BG_SURFACE_HOVER)))
+                    .child(option.label())
+                    .on_click(cx.listener(move |this, _, _, _| {
+                        this.settings.piece_animation = option;
+                        this.piece_animation_menu = false;
+                        this.persist_settings();
+                    }))
+                    .into_any_element(),
+            );
+        }
+        appearance.push(
+            div()
+                .w_full()
+                .py(px(theme::SPACE_XS))
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(theme::SPACE_MD))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .child(ui::text(
+                            "Piece Animation",
+                            theme::FONT_SIZE_SM,
+                            theme::COLOR_TEXT_PRIMARY,
+                        ))
+                        .child(ui::dimmed(
+                            "How fast pieces move on the board",
+                            theme::FONT_SIZE_XS,
+                        )),
+                )
+                .child(
+                    div()
+                        .relative()
+                        .w(px(theme::SIZE_TAB_WIDTH))
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .id("settings-animation")
+                                .h(px(theme::SIZE_BUTTON_HEIGHT))
+                                .px(px(theme::SPACE_SM))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .cursor_pointer()
+                                .rounded(px(theme::RADIUS_INPUT))
+                                .bg(ui::color(theme::COLOR_BG_BASE))
+                                .border_1()
+                                .border_color(ui::color(theme::COLOR_BORDER_DEFAULT))
+                                .text_size(px(theme::FONT_SIZE_SM))
+                                .child(animation.label())
+                                .child(ui::icon(
+                                    "icons/chevron-down.svg",
+                                    theme::SIZE_ICON_SM,
+                                    theme::COLOR_TEXT_DIMMED,
+                                ))
+                                .on_click(cx.listener(|this, _, _, _| {
+                                    this.piece_animation_menu = !this.piece_animation_menu;
+                                })),
+                        )
+                        .when(animation_open, |this| {
+                            this.child(
+                                div()
+                                    .absolute()
+                                    .top(px(theme::SIZE_BUTTON_HEIGHT + theme::SPACE_XXS))
+                                    .w_full()
+                                    .p(px(theme::SPACE_XXS))
+                                    .flex()
+                                    .flex_col()
+                                    .bg(ui::color(theme::COLOR_MENU_BG))
+                                    .border_1()
+                                    .border_color(ui::color(theme::COLOR_MENU_BORDER))
+                                    .rounded(px(theme::RADIUS_BUTTON))
+                                    .children(animation_options),
+                            )
+                        }),
+                )
+                .into_any_element(),
+        );
         appearance.push(
             div()
                 .w_full()
@@ -1552,6 +1649,16 @@ impl ChessLab {
             let close = cx.listener(|this, _, _, _| this.close_modal());
             children.push(ui::button("about-close", "Close", true, close).into_any_element());
         } else {
+            if modal.kind == ModalKind::ClearSavedData {
+                children.push(
+                    ui::text(
+                        "Are you sure you want to clear all saved data?",
+                        theme::FONT_SIZE_SM,
+                        theme::COLOR_TEXT_PRIMARY,
+                    )
+                    .into_any_element(),
+                );
+            }
             let field_width = theme::SIZE_MODAL_WIDTH - theme::SIZE_MODAL_PAD * 2.0;
             for (index, placeholder) in modal.placeholders.iter().enumerate() {
                 let value = modal.fields.get(index).cloned().unwrap_or_default();
@@ -1586,6 +1693,7 @@ impl ChessLab {
                 ModalKind::NewPuzzle => "Add puzzle",
                 ModalKind::NewDatabase => "Add database",
                 ModalKind::Annotate => "Save comment",
+                ModalKind::ClearSavedData => "Clear data",
                 _ => "Confirm",
             };
             children.push(

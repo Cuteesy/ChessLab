@@ -23,6 +23,8 @@ pub(crate) fn chessboard(
     size: f32,
     show_coords: bool,
     highlight_last: bool,
+    animation: Option<chess::MoveAnimation>,
+    animation_ms: f32,
     on_square: impl Fn(&Square, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let on_square = std::rc::Rc::new(on_square);
@@ -109,7 +111,46 @@ pub(crate) fn chessboard(
                     shakmaty::Role::King => "king",
                 };
                 let source = format!("pieces/{role}_{colour}.svg");
-                cell = cell.child(ui::piece_image(source, piece_size));
+                if let Some(anim) = animation {
+                    if anim.to == sq && anim.from != anim.to && animation_ms > 0.0 {
+                        let dx = (chess::file_from_left(anim.from, flipped) as f32
+                            - chess::file_from_left(anim.to, flipped) as f32)
+                            * square;
+                        let dy = (chess::rank_from_top(anim.from, flipped) as f32
+                            - chess::rank_from_top(anim.to, flipped) as f32)
+                            * square;
+                        cell = cell.child(
+                            div()
+                                .relative()
+                                .left(px(dx))
+                                .top(px(dy))
+                                .size(px(piece_size))
+                                .with_animation(
+                                    ElementId::named_usize("piece-anim", anim.seq as usize),
+                                    Animation::new(std::time::Duration::from_millis(
+                                        animation_ms as u64,
+                                    ))
+                                    .with_easing(|t| {
+                                        if t < 0.5 {
+                                            4.0 * t * t * t
+                                        } else {
+                                            let rest = 1.0 - t;
+                                            1.0 - 4.0 * rest * rest * rest
+                                        }
+                                    }),
+                                    move |this, t| {
+                                        let rest = 1.0 - t;
+                                        this.left(px(dx * rest)).top(px(dy * rest))
+                                    },
+                                )
+                                .child(ui::piece_image(source, piece_size)),
+                        );
+                    } else {
+                        cell = cell.child(ui::piece_image(source, piece_size));
+                    }
+                } else {
+                    cell = cell.child(ui::piece_image(source, piece_size));
+                }
             } else if targets.contains(&sq) {
                 let dot = square * TARGET_RATIO;
                 cell = cell.child(
@@ -271,11 +312,19 @@ impl ChessLab {
             return div().into_any_element();
         };
         let viewport = window.viewport_size();
-        let content_w = f32::from(viewport.width) - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
-        let content_h = f32::from(viewport.height)
-            - theme::SIZE_TITLEBAR
-            - theme::SIZE_TABBAR
-            - theme::SIZE_PAGE_PAD * 2.0;
+        let rail = if self.show_sidebar {
+            theme::SIZE_RAIL
+        } else {
+            0.0
+        };
+        let tabbar = if self.show_tabbar {
+            theme::SIZE_TABBAR
+        } else {
+            0.0
+        };
+        let content_w = f32::from(viewport.width) - rail - theme::SIZE_PAGE_PAD * 2.0;
+        let content_h =
+            f32::from(viewport.height) - theme::SIZE_TITLEBAR - tabbar - theme::SIZE_PAGE_PAD * 2.0;
         let gap = theme::SIZE_ANALYSIS_GAP;
         let left_w = (content_w - gap) * theme::LAYOUT_ANALYSIS_LEFT;
         let right_w = content_w - gap - left_w;
@@ -310,6 +359,8 @@ impl ChessLab {
             board_size,
             self.settings.show_coordinates,
             self.settings.highlight_last_move,
+            tab.game.anim,
+            self.settings.piece_animation.duration_ms(),
             cx.listener(|this, square: &Square, _window, _cx| {
                 this.analysis_click(*square);
             }),
