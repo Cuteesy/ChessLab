@@ -118,13 +118,14 @@ impl ChessLab {
             .border_color(ui::color(theme::COLOR_BORDER_SUBTLE))
             .child(
                 div()
-                    .px(px(theme::SPACE_XS))
+                    .pl(px(theme::SPACE_SM))
+                    .pr(px(theme::SPACE_XS))
                     .flex()
                     .items_center()
-                    .gap(px(theme::SPACE_XXS))
+                    .gap(px(theme::SIZE_BUTTON_RADIUS_PAD))
                     .child(
                         div().w(px(theme::SIZE_LOGO)).h(px(theme::SIZE_LOGO)).child(
-                            img("icons/logo.svg")
+                            img("logo.png")
                                 .w(px(theme::SIZE_LOGO))
                                 .h(px(theme::SIZE_LOGO)),
                         ),
@@ -430,7 +431,7 @@ impl ChessLab {
                 .relative()
                 .w(px(theme::SIZE_TAB_WIDTH))
                 .h(px(theme::SIZE_TAB_HEIGHT))
-                .px(px(theme::SPACE_XS))
+                .px(px(theme::SPACE_LG))
                 .flex()
                 .items_center()
                 .justify_between()
@@ -515,7 +516,7 @@ impl ChessLab {
         let card_data: [(&str, &str, &str, &str); 5] = [
             (
                 "icons/chess.svg",
-                "Play",
+                "Play Chess",
                 "Play against an engine or a friend",
                 "Play",
             ),
@@ -547,16 +548,19 @@ impl ChessLab {
         for (index, (icon, title, description, action_label)) in card_data.iter().enumerate() {
             let mut card = ui::card(ElementId::named_usize("home-card", index))
                 .flex_1()
+                .min_w(px(0.0))
                 .h(px(theme::SIZE_HOME_CARD_HEIGHT))
-                .p(px(theme::SPACE_XL))
+                .pt(px(theme::SPACE_LG - theme::SIZE_DIVIDER))
+                .px(px(theme::SPACE_XL))
+                .pb(px(theme::SPACE_XL - theme::SPACE_XXS))
                 .flex()
                 .flex_col();
             card = card
-                .child(ui::icon(
+                .child(div().w_full().flex().justify_center().child(ui::icon(
                     *icon,
                     theme::SIZE_ICON_CARD,
                     theme::COLOR_TEXT_PRIMARY,
-                ))
+                )))
                 .child(
                     div()
                         .mt(px(theme::SPACE_MD))
@@ -662,7 +666,9 @@ impl ChessLab {
         let recent = div()
             .mt(px(theme::SPACE_LG))
             .w_full()
-            .h(px(theme::SIZE_HOME_CARD_HEIGHT + theme::SPACE_XL))
+            .h(px(
+                theme::SIZE_HOME_CARD_HEIGHT + theme::SPACE_XL - theme::SPACE_XXS
+            ))
             .p(px(theme::SPACE_MD))
             .flex()
             .flex_col()

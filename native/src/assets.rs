@@ -192,6 +192,9 @@ impl AssetSource for Assets {
             "pieces/rook_white.svg" => Some(Cow::Borrowed(
                 include_bytes!(concat!("../assets/", "pieces/rook_white.svg")).as_slice(),
             )),
+            "logo.png" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "logo.png")).as_slice(),
+            )),
             "board-gray.svg" => Some(Cow::Borrowed(
                 include_bytes!(concat!("../assets/", "board-gray.svg")).as_slice(),
             )),
