@@ -1434,7 +1434,14 @@ impl ChessLab {
                             )
                         })
                         .unwrap_or((None, None));
-                    let bounds = Bounds::centered(None, size(px(360.0), px(420.0)), cx);
+                    let bounds = Bounds::centered(
+                        None,
+                        size(
+                            px(theme::SIZE_FLOAT_WINDOW_WIDTH),
+                            px(theme::SIZE_FLOAT_WINDOW_HEIGHT),
+                        ),
+                        cx,
+                    );
                     let _ = cx.open_window(
                         WindowOptions {
                             window_bounds: Some(WindowBounds::Windowed(bounds)),

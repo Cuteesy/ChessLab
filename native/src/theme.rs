@@ -316,3 +316,9 @@ pub const SIZE_WINDOW_MIN_WIDTH: f32 = 900.0;
 
 /// token: size.window_min_height
 pub const SIZE_WINDOW_MIN_HEIGHT: f32 = 620.0;
+
+/// token: size.float_window_width
+pub const SIZE_FLOAT_WINDOW_WIDTH: f32 = 520.0;
+
+/// token: size.float_window_height
+pub const SIZE_FLOAT_WINDOW_HEIGHT: f32 = 600.0;
