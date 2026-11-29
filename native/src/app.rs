@@ -1499,7 +1499,7 @@ pub fn bundled_puzzles() -> Vec<Puzzle> {
 mod tests {
     use super::*;
 
-    #[test]
+    #[::std::prelude::v1::test]
     fn bundled_puzzles_are_legal_and_solved() {
         for puzzle in bundled_puzzles() {
             let mut game = GameState::from_fen(&puzzle.fen).unwrap();
@@ -1509,7 +1509,7 @@ mod tests {
         }
     }
 
-    #[test]
+    #[::std::prelude::v1::test]
     fn database_split_keeps_games() {
         let text = "[Event \"A\"]\n\n1. e4 e5\n\n[Event \"B\"]\n\n1. d4 d5\n";
         assert_eq!(split_games(text).len(), 2);
