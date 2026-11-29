@@ -97,58 +97,6 @@ pub(crate) fn chessboard(
                             .opacity(0.45),
                     );
                 }
-                let colour = if piece.color == Color::White {
-                    "white"
-                } else {
-                    "black"
-                };
-                let role = match piece.role {
-                    shakmaty::Role::Pawn => "pawn",
-                    shakmaty::Role::Knight => "knight",
-                    shakmaty::Role::Bishop => "bishop",
-                    shakmaty::Role::Rook => "rook",
-                    shakmaty::Role::Queen => "queen",
-                    shakmaty::Role::King => "king",
-                };
-                let source = format!("pieces/{role}_{colour}.svg");
-                if let Some(anim) = animation {
-                    if anim.to == sq && anim.from != anim.to && animation_ms > 0.0 {
-                        let dx = (chess::file_from_left(anim.from, flipped) as f32
-                            - chess::file_from_left(anim.to, flipped) as f32)
-                            * square;
-                        let dy = (chess::rank_from_top(anim.from, flipped) as f32
-                            - chess::rank_from_top(anim.to, flipped) as f32)
-                            * square;
-                        cell = cell.child(
-                            div()
-                                .relative()
-                                .size(px(piece_size))
-                                .child(ui::piece_image(source, piece_size))
-                                .with_animation(
-                                    ElementId::named_usize("piece-anim", anim.seq as usize),
-                                    Animation::new(std::time::Duration::from_millis(
-                                        animation_ms as u64,
-                                    ))
-                                    .with_easing(|t| {
-                                        if t < 0.5 {
-                                            4.0 * t * t * t
-                                        } else {
-                                            let rest = 1.0 - t;
-                                            1.0 - 4.0 * rest * rest * rest
-                                        }
-                                    }),
-                                    move |this, t| {
-                                        let rest = 1.0 - t;
-                                        this.left(px(dx * rest)).top(px(dy * rest))
-                                    },
-                                ),
-                        );
-                    } else {
-                        cell = cell.child(ui::piece_image(source, piece_size));
-                    }
-                } else {
-                    cell = cell.child(ui::piece_image(source, piece_size));
-                }
             } else if targets.contains(&sq) {
                 let dot = square * TARGET_RATIO;
                 cell = cell.child(
@@ -200,7 +148,81 @@ pub(crate) fn chessboard(
         rows.push(div().flex().flex_row().children(cells).into_any_element());
     }
 
+    let pad = (square - piece_size) / 2.0;
+    let mut pieces: Vec<AnyElement> = Vec::new();
+    for row in 0..8u32 {
+        for col in 0..8u32 {
+            let sq = chess::display_square(row, col, flipped);
+            let Some(piece) = position.board().piece_at(sq) else {
+                continue;
+            };
+            let colour = if piece.color == Color::White {
+                "white"
+            } else {
+                "black"
+            };
+            let role = match piece.role {
+                shakmaty::Role::Pawn => "pawn",
+                shakmaty::Role::Knight => "knight",
+                shakmaty::Role::Bishop => "bishop",
+                shakmaty::Role::Rook => "rook",
+                shakmaty::Role::Queen => "queen",
+                shakmaty::Role::King => "king",
+            };
+            let source = format!("pieces/{role}_{colour}.svg");
+            let left = chess::file_from_left(sq, flipped) as f32 * square + pad;
+            let top = chess::rank_from_top(sq, flipped) as f32 * square + pad;
+            let handler = on_square.clone();
+            let click_square = sq;
+            let mut inner: AnyElement = div()
+                .size(px(piece_size))
+                .child(ui::piece_image(source, piece_size))
+                .into_any_element();
+            if let Some(anim) = animation {
+                if anim.to == sq && anim.from != anim.to && animation_ms > 0.0 {
+                    let dx = (chess::file_from_left(anim.from, flipped) as f32
+                        - chess::file_from_left(anim.to, flipped) as f32)
+                        * square;
+                    let dy = (chess::rank_from_top(anim.from, flipped) as f32
+                        - chess::rank_from_top(anim.to, flipped) as f32)
+                        * square;
+                    inner = div()
+                        .size(px(piece_size))
+                        .child(ui::piece_image(source, piece_size))
+                        .with_animation(
+                            ElementId::named_usize("piece-anim", anim.seq as usize),
+                            Animation::new(std::time::Duration::from_millis(animation_ms as u64))
+                                .with_easing(|t| {
+                                    if t < 0.5 {
+                                        4.0 * t * t * t
+                                    } else {
+                                        let rest = 1.0 - t;
+                                        1.0 - 4.0 * rest * rest * rest
+                                    }
+                                }),
+                            move |this, t| {
+                                let rest = 1.0 - t;
+                                this.left(px(dx * rest)).top(px(dy * rest))
+                            },
+                        )
+                        .into_any_element();
+                }
+            }
+            pieces.push(
+                div()
+                    .absolute()
+                    .left(px(left))
+                    .top(px(top))
+                    .size(px(piece_size))
+                    .on_click(move |_, window, cx| handler(&click_square, window, cx))
+                    .child(inner)
+                    .into_any_element(),
+            );
+        }
+    }
+
     div()
+        .relative()
         .flex()
         .flex_col()
         .w(px(size))
@@ -208,6 +230,14 @@ pub(crate) fn chessboard(
         .rounded(px(theme::RADIUS_INPUT))
         .overflow_hidden()
         .children(rows)
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size(px(size))
+                .children(pieces),
+        )
         .into_any_element()
 }
 
