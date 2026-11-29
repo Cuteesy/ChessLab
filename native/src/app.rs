@@ -12,6 +12,7 @@ use shakmaty::{Color, Position, Square};
 use crate::chess::GameState;
 use crate::engine::Engine;
 use crate::theme;
+use crate::ui;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -1427,7 +1428,7 @@ impl ChessLab {
                         .map(|engine| {
                             (
                                 Some(crate::analysis::score_label(
-                                    engine.info.cp,
+                                    engine.info.cp.unwrap_or(0),
                                     engine.info.mate,
                                 )),
                                 Some(engine.info.depth),
