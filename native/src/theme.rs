@@ -141,7 +141,7 @@ pub const SIZE_TABBAR: f32 = 36.0;
 pub const SIZE_TAB_HEIGHT: f32 = 35.0;
 
 /// token: size.tab_width
-pub const SIZE_TAB_WIDTH: f32 = 140.0;
+pub const SIZE_TAB_WIDTH: f32 = 148.0;
 
 /// token: size.tab_close
 pub const SIZE_TAB_CLOSE: f32 = 22.0;

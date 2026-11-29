@@ -433,7 +433,8 @@ impl ChessLab {
                 .relative()
                 .w(px(theme::SIZE_TAB_WIDTH))
                 .h(px(theme::SIZE_TAB_HEIGHT))
-                .px(px(theme::SPACE_LG))
+                .pl(px(theme::SPACE_LG))
+                .pr(px(theme::SPACE_XS))
                 .flex()
                 .items_center()
                 .justify_between()
@@ -554,7 +555,7 @@ impl ChessLab {
                 .h(px(theme::SIZE_HOME_CARD_HEIGHT))
                 .pt(px(theme::SPACE_LG))
                 .px(px(theme::SPACE_XL))
-                .pb(px(theme::SPACE_XL - theme::SPACE_XXS))
+                .pb(px(theme::SPACE_XL - theme::SIZE_DIVIDER))
                 .flex()
                 .flex_col()
                 .items_center();
@@ -566,7 +567,7 @@ impl ChessLab {
                 )))
                 .child(
                     div()
-                        .mt(px(theme::SPACE_MD))
+                        .mt(px(theme::SPACE_MD + theme::SPACE_XXS))
                         .text_size(px(theme::FONT_SIZE_BODY))
                         .line_height(px(theme::SPACE_LG))
                         .text_center()
@@ -576,6 +577,7 @@ impl ChessLab {
                 )
                 .child(
                     div()
+                        .mt(px(theme::SPACE_XXS))
                         .text_size(px(theme::FONT_SIZE_SM))
                         .line_height(px(theme::SPACE_LG))
                         .text_center()
@@ -614,7 +616,7 @@ impl ChessLab {
                     .flex_col()
                     .items_center()
                     .justify_center()
-                    .gap(px(theme::SPACE_SM))
+                    .gap(px(theme::SPACE_XXL))
                     .child(ui::icon(
                         "icons/clock.svg",
                         theme::SIZE_ICON_LG,
@@ -684,11 +686,11 @@ impl ChessLab {
             .rounded(px(theme::RADIUS_CARD))
             .child(
                 div()
-                    .h(px(theme::SIZE_BOARD_BAR_HEIGHT))
+                    .h(px(theme::SIZE_TITLEBAR))
                     .flex()
                     .items_center()
                     .gap(px(theme::SPACE_XXS))
-                    .text_size(px(theme::FONT_SIZE_SM))
+                    .text_size(px(theme::FONT_SIZE_BODY))
                     .font_weight(ui::font(theme::FONT_WEIGHT_MEDIUM))
                     .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
                     .child("Recent Files"),
