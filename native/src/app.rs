@@ -737,7 +737,7 @@ impl ChessLab {
     pub(crate) fn play_from_current(&mut self) {
         let (fen, side) = self
             .active_analysis()
-            .map(|tab| (tab.game.current_fen(), tab.human_side))
+            .map(|tab| (Some(tab.game.current_fen()), tab.human_side))
             .unwrap_or((None, Color::White));
         self.play = PlayTab::new();
         self.play.start_fen = fen;
