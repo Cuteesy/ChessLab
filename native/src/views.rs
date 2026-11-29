@@ -582,9 +582,10 @@ impl ChessLab {
                 )
                 .child(
                     div()
-                        .mt(px(theme::SPACE_XXS))
+                        .mt(px(theme::SIZE_DIVIDER + theme::SIZE_DIVIDER))
                         .text_size(px(theme::FONT_SIZE_SM))
                         .line_height(px(theme::SPACE_LG
+                            + theme::SIZE_DIVIDER
                             + theme::SIZE_DIVIDER
                             + theme::SIZE_DIVIDER))
                         .text_center()
