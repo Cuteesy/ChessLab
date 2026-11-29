@@ -1,6 +1,6 @@
 # Parity gate: PASS
 
-## PASS: Tokens (102 measured, 102 implemented)
+## PASS: Tokens (107 measured, 107 implemented)
 - all theme values match the original
 
 ## PASS: Literal lint (0 violations, 0 exceptions)

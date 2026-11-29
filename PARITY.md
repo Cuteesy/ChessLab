@@ -21,6 +21,8 @@ In scope and ported in this pass:
 
 - Shell: title bar, menus, window controls, left rail, tab strip, tabs, home cards, recent files.
 - Analysis board: legal move input, board flip, move history/notation, keyboard navigation, UCI engine analysis (depth, eval, principal variation), PGN import/export, autosave, comment storage, position search across loaded PGN databases, header/FEN info. The board action rail exposes play-from-here, edit position, playing-side choice, save and flip; the notation footer exposes start/back/forward/end, hide moves and Copy PGN; the engine panel exposes pause, depth settings and Copy FEN/Edit position.
+- Piece move animation: 120/200/400 ms (`fast`/`normal`/`slow`) with chessground's cubic ease-in-out; configurable under Settings > Piece Animation and persisted in `settings.conf`.
+- Application menus: File (New Tab, Open File, Exit), View (Toggle Sidebar, Toggle Tab Bar, Floating board, Reload, Toggle Fullscreen) and Help (Upstream project, Clear saved data, Open Logs, divider, About). Floating board opens a 520x600 view-only board window with turn, score, depth and close control.
 - Play: engine or hot-seat opponent, colour choice, eight strength levels (hidden for human opponents), resign, analyze, new game, result detection, flip.
 - Puzzles: bundled mate/tactic set, solution checking, opponent replies, retry, hint, reveal, new/analyze/clear actions, custom FEN+solution puzzles.
 - Files: scans `~/Documents/ChessLab` for PGNs, open, refresh.
@@ -35,12 +37,13 @@ Out of scope / **not ported** (documented rather than faked):
 - DuckDB puzzle and game databases; opening explorer; cloud eval.
 - Lichess/Chess.com OAuth, online play, studies, sync.
 - Repertoire training, reports, tournaments, 3D boards, board editor, arrows/shapes, promotion picker (moves auto-promote to a queen), variation tree, i18n, light theme.
+- The floating board is a snapshot taken when it opens; it is not live-synced to later moves and does not draw the engine best-move arrow.
 - Multiple simultaneous engines; engine thread/hash controls are fixed at threads 2 / hash 128 MB.
 - The original's full Settings and Files pages (only the surfaces above are implemented).
 
 ## Design tokens
 
-`parity/tokens.json` holds **102** measured tokens, each with a source; `native/src/theme.rs` implements all 102 and `token_diff.py` reports `PASS: 102 measured tokens, 102 implemented, 0 problem(s)`.
+`parity/tokens.json` holds **107** measured tokens, each with a source; `native/src/theme.rs` implements all 107 and the parity gate reports `PASS: Tokens (107 measured, 107 implemented)`.
 
 | Token group | Examples | Source |
 |---|---|---|
@@ -66,6 +69,9 @@ Out of scope / **not ported** (documented rather than faked):
 | Puzzles | unsolved/correct/incorrect/revealed; hint/solution/new/analyze/clear | none | rendered and inspected; source-derived, **no reference** |
 | Files/Databases/Engines/Settings/Accounts | list/empty | none | rendered and inspected; source-derived, **no reference** |
 | Modals | input/error | none | source-derived, **no reference** |
+| Piece animation | fast/normal/slow; forward/back/forward-history | none | implemented with measured durations and easing; Xvfb only painted start/end frames, so intermediate motion was not captured |
+| Menus | File/View/Help open, shortcuts, dividers, checked toggles | none | rendered and inspected; source-derived, **no reference** |
+| Floating board | default board, score/depth, close | none | window opens and renders; snapshot only |
 
 ## Dynamic content handling
 
@@ -80,7 +86,7 @@ The completion gate was run from the repository root with the native source root
 $ python3 /tmp/rustskill/rust-rewrite/scripts/parity_gate.py . --src native/src --theme native/src/theme.rs
 # Parity gate: PASS
 
-## PASS: Tokens (102 measured, 102 implemented)
+## PASS: Tokens (107 measured, 107 implemented)
 - all theme values match the original
 
 ## PASS: Literal lint (0 violations, 0 exceptions)
