@@ -176,7 +176,7 @@ pub(crate) fn chessboard(
             let click_square = sq;
             let mut inner: AnyElement = div()
                 .size(px(piece_size))
-                .child(ui::piece_image(source, piece_size))
+                .child(ui::piece_image(source.clone(), piece_size))
                 .into_any_element();
             if let Some(anim) = animation {
                 if anim.to == sq && anim.from != anim.to && animation_ms > 0.0 {
