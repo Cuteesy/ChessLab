@@ -79,6 +79,9 @@ pub struct AnalysisTab {
     pub selected: Option<Square>,
     pub panel: Panel,
     pub engine_on: bool,
+    pub settings_open: bool,
+    pub depth: u32,
+    pub notation_hidden: bool,
     pub comment: String,
     pub comments: Vec<(usize, String)>,
     pub origin: Option<PathBuf>,
@@ -94,6 +97,7 @@ pub struct PlayTab {
     pub result: Option<String>,
     pub thinking: bool,
     pub human_opponent: bool,
+    pub start_fen: Option<String>,
 }
 
 impl PlayTab {
@@ -108,6 +112,7 @@ impl PlayTab {
             result: None,
             thinking: false,
             human_opponent: false,
+            start_fen: None,
         }
     }
 
@@ -162,6 +167,7 @@ pub struct PuzzleTab {
     pub selected: Option<Square>,
     pub status: PuzzleStatus,
     pub revealed: bool,
+    pub hint: Option<(Square, Square)>,
     pub flipped_override: Option<bool>,
 }
 
@@ -212,6 +218,7 @@ pub enum ModalKind {
     OpenFile,
     EnginePath,
     LoadFen,
+    EditPosition,
     NewPuzzle,
     NewDatabase,
     Annotate,
@@ -494,6 +501,9 @@ impl ChessLab {
             selected: None,
             panel: Panel::Analysis,
             engine_on: self.engine.is_some(),
+            settings_open: false,
+            depth: self.hint_depth,
+            notation_hidden: false,
             comment: String::new(),
             comments: Vec::new(),
             origin: None,
@@ -716,9 +726,105 @@ impl ChessLab {
     pub(crate) fn analyse_active(&mut self) {
         if let Some(tab) = self.active_analysis() {
             if tab.engine_on {
-                self.ensure_engine(tab.game.current_fen(), self.hint_depth);
+                self.ensure_engine(tab.game.current_fen(), tab.depth);
             }
         }
+    }
+
+    /// Open a play tab seeded with the position currently under analysis.
+    pub(crate) fn play_from_current(&mut self) {
+        let fen = self.active_analysis().map(|tab| tab.game.current_fen());
+        self.play = PlayTab::new();
+        self.play.start_fen = fen;
+        if let Some(index) = self.tabs.iter().position(|tab| tab.kind == TabKind::Play) {
+            self.active_tab = index;
+        } else {
+            self.tabs.push(Tab {
+                kind: TabKind::Play,
+                title: "Play".into(),
+            });
+            self.active_tab = self.tabs.len() - 1;
+        }
+        self.page = Page::Home;
+        self.engine_fen = None;
+    }
+
+    /// Turn the live play tab into an analysis tab without losing its moves.
+    pub(crate) fn analyse_play(&mut self) {
+        if self.active_kind() != Some(TabKind::Play) {
+            return;
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        let game = self.play.game.clone();
+        self.analyses.push(AnalysisTab {
+            id,
+            game,
+            title: "Game Analysis".into(),
+            flipped: self.play.flipped,
+            selected: None,
+            panel: Panel::Analysis,
+            engine_on: self.engine.is_some(),
+            settings_open: false,
+            depth: self.hint_depth,
+            notation_hidden: false,
+            comment: String::new(),
+            comments: Vec::new(),
+            origin: None,
+        });
+        if let Some(tab) = self.tabs.get_mut(self.active_tab) {
+            tab.kind = TabKind::Analysis(id);
+            tab.title = "Game Analysis".into();
+        }
+        self.engine_fen = None;
+    }
+
+    /// Open the FEN editor for the active analysis tab.
+    pub(crate) fn edit_position(&mut self) {
+        let Some(fen) = self.active_analysis().map(|tab| tab.game.current_fen()) else {
+            return;
+        };
+        let mut modal = Modal::with_fields(
+            ModalKind::EditPosition,
+            "Edit position",
+            &["8/8/8/8/8/8/8/8 w - - 0 1"],
+        );
+        modal.fields[0] = fen;
+        self.open_modal(modal);
+    }
+
+    /// Put the position on the board into a fresh analysis tab.
+    pub(crate) fn analyse_puzzle(&mut self) {
+        let game = self.puzzle.game.clone();
+        self.open_analysis(game, "Puzzle Analysis".to_string());
+    }
+
+    /// Highlight the next solution move without playing it.
+    pub(crate) fn puzzle_hint(&mut self) {
+        if self.puzzle.status != PuzzleStatus::Incomplete {
+            return;
+        }
+        let position = self.puzzle.game.current().clone();
+        let Some(uci) = self.puzzle.solution.get(self.puzzle.step) else {
+            return;
+        };
+        let Ok(parsed) = uci.parse::<shakmaty::uci::UciMove>() else {
+            return;
+        };
+        let Ok(mv) = parsed.to_move(&position) else {
+            return;
+        };
+        if let Some(pair) = crate::chess::move_squares(&mv) {
+            self.puzzle.hint = Some(pair);
+        }
+    }
+
+    pub(crate) fn clear_puzzle_session(&mut self) {
+        if let Some(first) = self.puzzles.first().cloned() {
+            self.puzzle.index = 0;
+            self.puzzle.load(first);
+        }
+        self.push_toast("Puzzle session cleared".to_string());
     }
 
     /// Ask the engine about whichever position is currently on screen.
@@ -733,7 +839,7 @@ impl ChessLab {
                 };
                 if tab.engine_on {
                     let fen = tab.game.current_fen();
-                    let depth = self.hint_depth;
+                    let depth = tab.depth;
                     self.ensure_engine(fen, depth);
                 }
             }
@@ -936,6 +1042,27 @@ impl ChessLab {
                     Ok(game) => {
                         self.close_modal();
                         self.open_analysis(game, "Position".to_string());
+                    }
+                    Err(err) => {
+                        if let Some(modal) = &mut self.modal {
+                            modal.error = Some(format!("{err}"));
+                        }
+                    }
+                }
+            }
+            ModalKind::EditPosition => {
+                let fen = field(0);
+                match GameState::from_fen(&fen) {
+                    Ok(game) => {
+                        if let Some(tab) = self.active_analysis_mut() {
+                            tab.game = game;
+                            tab.selected = None;
+                            tab.comments.clear();
+                            tab.comment.clear();
+                        }
+                        self.engine_fen = None;
+                        self.close_modal();
+                        self.push_toast("Position updated".to_string());
                     }
                     Err(err) => {
                         if let Some(modal) = &mut self.modal {
@@ -1299,6 +1426,7 @@ impl PuzzleTab {
             selected: None,
             status: PuzzleStatus::Incomplete,
             revealed: false,
+            hint: None,
             flipped_override: None,
         };
         if let Some(puzzle) = first {
@@ -1316,6 +1444,7 @@ impl PuzzleTab {
         self.selected = None;
         self.status = PuzzleStatus::Incomplete;
         self.revealed = false;
+        self.hint = None;
         self.flipped_override = Some(self.game.current().turn() == Color::Black);
     }
 
@@ -1329,6 +1458,7 @@ impl PuzzleTab {
     }
 
     pub fn reveal(&mut self) {
+        self.hint = None;
         while self.step < self.solution.len() {
             if let Some(uci) = self.solution.get(self.step).cloned() {
                 let _ = self.game.push_uci(&uci);

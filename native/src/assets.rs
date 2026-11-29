@@ -60,6 +60,12 @@ impl AssetSource for Assets {
             "icons/external-link.svg" => Some(Cow::Borrowed(
                 include_bytes!(concat!("../assets/", "icons/external-link.svg")).as_slice(),
             )),
+            "icons/eye.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/eye.svg")).as_slice(),
+            )),
+            "icons/eye-off.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/eye-off.svg")).as_slice(),
+            )),
             "icons/file-import.svg" => Some(Cow::Borrowed(
                 include_bytes!(concat!("../assets/", "icons/file-import.svg")).as_slice(),
             )),

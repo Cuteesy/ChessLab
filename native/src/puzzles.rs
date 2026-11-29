@@ -21,6 +21,7 @@ impl ChessLab {
                 self.puzzle.selected = None;
                 return;
             }
+            self.puzzle.hint = None;
             if let Some(mv) = chess::legal_move_between(&position, from, square) {
                 let expected = self
                     .puzzle
@@ -87,11 +88,13 @@ impl ChessLab {
             .selected
             .map(|square| chess::legal_targets(&position, square))
             .unwrap_or_default();
+        let hint = self.puzzle.hint;
+        let last_move = hint.or_else(|| self.puzzle.game.last_move());
         let board = chessboard(
             &position,
             flipped,
             self.puzzle.selected,
-            self.puzzle.game.last_move(),
+            last_move,
             &targets,
             board_size,
             self.settings.show_coordinates,
@@ -112,6 +115,8 @@ impl ChessLab {
             PuzzleStatus::Incomplete => {
                 if self.puzzle.revealed {
                     "Solution shown".to_string()
+                } else if let Some((from, _)) = self.puzzle.hint {
+                    format!("Hint: look at the piece on {from}")
                 } else {
                     "Find the best move".to_string()
                 }
@@ -191,11 +196,48 @@ impl ChessLab {
         );
         children.push(ui::divider().into_any_element());
         children.push(div().flex_1().into_any_element());
+        children.push(
+            div()
+                .flex()
+                .justify_end()
+                .gap(px(theme::SPACE_XXS))
+                .child(ui::icon_button(
+                    "puzzle-new",
+                    "icons/plus.svg",
+                    theme::SIZE_ICON_SM,
+                    theme::COLOR_TEXT_DIMMED,
+                    cx.listener(|this, _, _, _| this.next_puzzle()),
+                ))
+                .child(ui::icon_button(
+                    "puzzle-analyze",
+                    "icons/zoom-check.svg",
+                    theme::SIZE_ICON_SM,
+                    theme::COLOR_TEXT_DIMMED,
+                    cx.listener(|this, _, _, _| this.analyse_puzzle()),
+                ))
+                .child(ui::icon_button(
+                    "puzzle-clear",
+                    "icons/x.svg",
+                    theme::SIZE_ICON_SM,
+                    theme::COLOR_TEXT_DIMMED,
+                    cx.listener(|this, _, _, _| this.clear_puzzle_session()),
+                ))
+                .into_any_element(),
+        );
         if self.puzzle.status == PuzzleStatus::Incomplete && !self.puzzle.revealed {
             children.push(
                 ui::button(
+                    "puzzle-hint",
+                    "Get a hint",
+                    false,
+                    cx.listener(|this, _, _, _| this.puzzle_hint()),
+                )
+                .into_any_element(),
+            );
+            children.push(
+                ui::button(
                     "puzzle-solution",
-                    "Show solution",
+                    "View solution",
                     false,
                     cx.listener(|this, _, _, _| {
                         this.puzzle.reveal();

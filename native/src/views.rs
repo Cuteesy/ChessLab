@@ -1582,6 +1582,7 @@ impl ChessLab {
                 ModalKind::OpenFile => "Open",
                 ModalKind::EnginePath => "Start engine",
                 ModalKind::LoadFen => "Load",
+                ModalKind::EditPosition => "Apply",
                 ModalKind::NewPuzzle => "Add puzzle",
                 ModalKind::NewDatabase => "Add database",
                 ModalKind::Annotate => "Save comment",

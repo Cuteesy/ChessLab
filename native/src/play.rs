@@ -49,13 +49,22 @@ impl ChessLab {
             );
             return;
         }
-        self.play.game = chess::GameState::new();
+        let game = self
+            .play
+            .start_fen
+            .as_deref()
+            .and_then(|fen| chess::GameState::from_fen(fen).ok())
+            .unwrap_or_else(chess::GameState::new);
+        self.play.game = game;
         self.play.started = true;
         self.play.result = None;
         self.play.selected = None;
         self.play.flipped = self.play.player == Color::Black;
         self.play.thinking = false;
         self.engine_fen = None;
+        if !self.play.human_opponent && self.play.game.current().turn() != self.play.player {
+            self.play.thinking = true;
+        }
     }
 
     pub(crate) fn play_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -159,6 +168,24 @@ impl ChessLab {
                 )
                 .into_any_element(),
             );
+            if self.play.start_fen.is_some() {
+                children.push(
+                    ui::dimmed(
+                        "Starting from the position on the analysis board.",
+                        theme::FONT_SIZE_XS,
+                    )
+                    .into_any_element(),
+                );
+                children.push(
+                    ui::small_button(
+                        "play-standard-start",
+                        "Use standard start",
+                        false,
+                        cx.listener(|this, _, _, _| this.play.start_fen = None),
+                    )
+                    .into_any_element(),
+                );
+            }
             children.push(ui::divider().into_any_element());
 
             let mut colours: Vec<AnyElement> = Vec::new();
@@ -400,6 +427,40 @@ impl ChessLab {
             );
 
             children.push(div().flex_1().into_any_element());
+            if self.play.result.is_none() {
+                children.push(
+                    div()
+                        .flex()
+                        .gap(px(theme::SPACE_XS))
+                        .child(div().flex_1().child(ui::small_button(
+                            "resign",
+                            "Resign",
+                            false,
+                            cx.listener(|this, _, _, _| {
+                                this.play.result = Some("You resigned".to_string());
+                                this.play.thinking = false;
+                                this.engine_fen = None;
+                            }),
+                        )))
+                        .child(div().flex_1().child(ui::small_button(
+                            "analyze-play",
+                            "Analyze",
+                            false,
+                            cx.listener(|this, _, _, _| this.analyse_play()),
+                        )))
+                        .into_any_element(),
+                );
+            } else {
+                children.push(
+                    ui::small_button(
+                        "analyze-play",
+                        "Analyze",
+                        false,
+                        cx.listener(|this, _, _, _| this.analyse_play()),
+                    )
+                    .into_any_element(),
+                );
+            }
             children.push(
                 ui::button(
                     "new-game",
@@ -408,6 +469,7 @@ impl ChessLab {
                     cx.listener(|this, _, _, _| {
                         this.play.started = false;
                         this.play.result = None;
+                        this.play.start_fen = None;
                         this.engine_fen = None;
                     }),
                 )
@@ -422,21 +484,6 @@ impl ChessLab {
                 )
                 .into_any_element(),
             );
-            if self.play.result.is_none() {
-                children.push(
-                    ui::small_button(
-                        "resign",
-                        "Resign",
-                        false,
-                        cx.listener(|this, _, _, _| {
-                            this.play.result = Some("You resigned".to_string());
-                            this.play.thinking = false;
-                            this.engine_fen = None;
-                        }),
-                    )
-                    .into_any_element(),
-                );
-            }
         }
 
         div()

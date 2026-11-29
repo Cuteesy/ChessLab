@@ -5,7 +5,7 @@ use std::f32::consts::E;
 use gpui::{prelude::*, *};
 use shakmaty::{Chess, Color, Position, Square, uci::UciMove};
 
-use crate::app::{AnalysisTab, ChessLab, Modal, ModalKind, Panel};
+use crate::app::{AnalysisTab, ChessLab, Modal, ModalKind, Page, Panel};
 use crate::chess;
 use crate::theme;
 use crate::ui;
@@ -279,9 +279,8 @@ impl ChessLab {
         let gap = theme::SIZE_ANALYSIS_GAP;
         let left_w = (content_w - gap) * theme::LAYOUT_ANALYSIS_LEFT;
         let right_w = content_w - gap - left_w;
-        let board_size =
-            (left_w - theme::SIZE_EVAL_WIDTH - theme::SIZE_CONTROLS_WIDTH - theme::SPACE_MD)
-                .min(content_h - theme::SIZE_BOARD_BAR_HEIGHT * 2.0 - theme::SPACE_SM);
+        let board_size = (left_w - theme::SIZE_EVAL_WIDTH - theme::SPACE_MD)
+            .min(content_h - theme::SIZE_BOARD_BAR_HEIGHT * 2.0 - theme::SPACE_SM);
 
         let position = tab.game.current().clone();
         let flipped = tab.flipped;
@@ -326,65 +325,43 @@ impl ChessLab {
         } else {
             tab.game.headers.get("White").unwrap_or("?")
         };
-        let bar = |name: &str| {
+        let top_rating = if flipped {
+            tab.game.headers.get("WhiteElo").unwrap_or("")
+        } else {
+            tab.game.headers.get("BlackElo").unwrap_or("")
+        };
+        let bottom_rating = if flipped {
+            tab.game.headers.get("BlackElo").unwrap_or("")
+        } else {
+            tab.game.headers.get("WhiteElo").unwrap_or("")
+        };
+        let bar = |name: &str, rating: &str| {
             div()
                 .ml(px(theme::SIZE_EVAL_WIDTH + theme::SPACE_SM))
-                .mr(px(theme::SIZE_CONTROLS_WIDTH + theme::SPACE_SM))
+                .mr(px(theme::SPACE_SM))
                 .h(px(theme::SIZE_BOARD_BAR_HEIGHT))
                 .flex()
                 .items_center()
                 .gap(px(theme::SPACE_XXS))
                 .child(ui::bold(
-                    name.to_string(),
+                    if name == "?" {
+                        "".to_string()
+                    } else {
+                        name.to_string()
+                    },
                     theme::FONT_SIZE_SM,
                     theme::COLOR_TEXT_PRIMARY,
                 ))
+                .child(ui::dimmed(
+                    if rating.is_empty() {
+                        String::new()
+                    } else {
+                        format!("({rating})")
+                    },
+                    theme::FONT_SIZE_XS,
+                ))
                 .into_any_element()
         };
-
-        let controls = div()
-            .w(px(theme::SIZE_CONTROLS_WIDTH))
-            .h(px(board_size))
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .gap(px(theme::SPACE_XXS))
-            .child(ui::icon_button(
-                "ctl-start",
-                "icons/player-skip-back.svg",
-                theme::SIZE_ICON_SM,
-                theme::COLOR_TEXT_DIMMED,
-                cx.listener(|this, _, _, _| this.step_start()),
-            ))
-            .child(ui::icon_button(
-                "ctl-back",
-                "icons/chevron-left.svg",
-                theme::SIZE_ICON_SM,
-                theme::COLOR_TEXT_DIMMED,
-                cx.listener(|this, _, _, _| this.step_back()),
-            ))
-            .child(ui::icon_button(
-                "ctl-forward",
-                "icons/chevron-right.svg",
-                theme::SIZE_ICON_SM,
-                theme::COLOR_TEXT_DIMMED,
-                cx.listener(|this, _, _, _| this.step_forward()),
-            ))
-            .child(ui::icon_button(
-                "ctl-end",
-                "icons/player-skip-forward.svg",
-                theme::SIZE_ICON_SM,
-                theme::COLOR_TEXT_DIMMED,
-                cx.listener(|this, _, _, _| this.step_end()),
-            ))
-            .child(ui::icon_button(
-                "ctl-flip",
-                "icons/switch-vertical.svg",
-                theme::SIZE_ICON_SM,
-                theme::COLOR_TEXT_DIMMED,
-                cx.listener(|this, _, _, _| this.flip_active()),
-            ));
 
         let board_row = div()
             .flex()
@@ -392,8 +369,7 @@ impl ChessLab {
             .items_center()
             .gap(px(theme::SPACE_SM))
             .child(eval_bar(board_size, progress, &label, flipped))
-            .child(board)
-            .child(controls);
+            .child(board);
 
         let left = div()
             .w(px(left_w))
@@ -403,15 +379,16 @@ impl ChessLab {
             .items_center()
             .justify_center()
             .gap(px(theme::SPACE_XXS))
-            .child(bar(top_name))
+            .child(bar(top_name, top_rating))
             .child(board_row)
-            .child(bar(bottom_name));
+            .child(bar(bottom_name, bottom_rating));
 
         let panel_header = self.panel_tabs(tab.panel, cx);
         let panel_body = self.panel_body(&tab, info.as_ref().map(|(info, _)| info), cx);
+        let panel_h = content_h - theme::SIZE_BUTTON_HEIGHT - theme::SPACE_XS;
         let top_panel = div()
             .w_full()
-            .h(px((content_h - gap) * theme::LAYOUT_ANALYSIS_LEFT))
+            .h(px((panel_h - gap) * theme::LAYOUT_ANALYSIS_LEFT))
             .flex()
             .flex_col()
             .bg(ui::color(theme::COLOR_BG_SURFACE))
@@ -431,19 +408,38 @@ impl ChessLab {
             );
 
         let notation = self.notation_view(&tab, cx);
+        let notation_controls = self.notation_controls(cx);
         let bottom_panel = div()
             .w_full()
             .flex_1()
             .min_h(px(0.0))
             .flex()
-            .flex_col()
+            .flex_row()
             .bg(ui::color(theme::COLOR_BG_SURFACE))
             .border_1()
             .border_color(ui::color(theme::COLOR_BORDER_DEFAULT))
             .rounded(px(theme::RADIUS_INPUT))
             .overflow_hidden()
-            .child(notation);
+            .child(
+                div()
+                    .w(px(theme::SIZE_CONTROLS_WIDTH))
+                    .h_full()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(theme::SPACE_XXS))
+                    .children(notation_controls),
+            )
+            .child(
+                div()
+                    .w(px(theme::SIZE_DIVIDER))
+                    .h_full()
+                    .bg(ui::color(theme::COLOR_BORDER_DEFAULT)),
+            )
+            .child(div().flex_1().min_w(px(0.0)).h_full().child(notation));
 
+        let move_controls = self.move_controls_row(cx);
         let right = div()
             .w(px(right_w))
             .h_full()
@@ -451,7 +447,8 @@ impl ChessLab {
             .flex_col()
             .gap(px(gap))
             .child(top_panel)
-            .child(bottom_panel);
+            .child(bottom_panel)
+            .child(move_controls);
 
         div()
             .flex()
@@ -461,6 +458,97 @@ impl ChessLab {
             .gap(px(gap))
             .child(left)
             .child(right)
+            .into_any_element()
+    }
+
+    fn notation_controls(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        vec![
+            ui::icon_button(
+                "ctl-play-here",
+                "icons/target.svg",
+                theme::SIZE_ICON_SM,
+                theme::COLOR_TEXT_DIMMED,
+                cx.listener(|this, _, _, _| this.play_from_current()),
+            ),
+            ui::icon_button(
+                "ctl-edit",
+                "icons/edit.svg",
+                theme::SIZE_ICON_SM,
+                theme::COLOR_TEXT_DIMMED,
+                cx.listener(|this, _, _, _| this.edit_position()),
+            ),
+            ui::icon_button(
+                "ctl-save",
+                "icons/device-floppy.svg",
+                theme::SIZE_ICON_SM,
+                theme::COLOR_TEXT_DIMMED,
+                cx.listener(|this, _, _, _| match this.save_active(false) {
+                    Ok(path) => this.push_toast(format!("Saved {}", path.display())),
+                    Err(err) => this.push_toast(err),
+                }),
+            ),
+            ui::icon_button(
+                "ctl-flip",
+                "icons/switch-vertical.svg",
+                theme::SIZE_ICON_SM,
+                theme::COLOR_TEXT_DIMMED,
+                cx.listener(|this, _, _, _| this.flip_active()),
+            ),
+        ]
+    }
+
+    fn move_controls_row(&self, cx: &mut Context<Self>) -> AnyElement {
+        let button = |id: &'static str,
+                      icon: &'static str,
+                      cx: &mut Context<Self>,
+                      action: fn(&mut ChessLab)|
+         -> AnyElement {
+            div()
+                .id(id)
+                .flex_1()
+                .h(px(theme::SIZE_BUTTON_HEIGHT))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(theme::RADIUS_INPUT))
+                .bg(ui::color(theme::COLOR_BG_SURFACE))
+                .border_1()
+                .border_color(ui::color(theme::COLOR_BORDER_DEFAULT))
+                .cursor_pointer()
+                .hover(|this| this.bg(ui::color(theme::COLOR_BG_SURFACE_HOVER)))
+                .child(ui::icon(
+                    icon,
+                    theme::SIZE_ICON_SM,
+                    theme::COLOR_TEXT_PRIMARY,
+                ))
+                .on_click(cx.listener(move |this, _, _, _| action(this)))
+                .into_any_element()
+        };
+        div()
+            .w_full()
+            .flex()
+            .gap(px(theme::SPACE_XXS))
+            .child(button(
+                "nav-start",
+                "icons/player-skip-back.svg",
+                cx,
+                |this| this.step_start(),
+            ))
+            .child(button("nav-back", "icons/chevron-left.svg", cx, |this| {
+                this.step_back()
+            }))
+            .child(button(
+                "nav-forward",
+                "icons/chevron-right.svg",
+                cx,
+                |this| this.step_forward(),
+            ))
+            .child(button(
+                "nav-end",
+                "icons/player-skip-forward.svg",
+                cx,
+                |this| this.step_end(),
+            ))
             .into_any_element()
     }
 
@@ -528,7 +616,7 @@ impl ChessLab {
             Panel::Analysis => self.analysis_panel(tab, info, cx),
             Panel::Database => self.database_panel(tab),
             Panel::Annotate => self.annotate_panel(tab, cx),
-            Panel::Info => self.info_panel(tab),
+            Panel::Info => self.info_panel(tab, cx),
         }
     }
 
@@ -626,36 +714,114 @@ impl ChessLab {
                         .flex()
                         .items_center()
                         .justify_between()
-                        .child(ui::text(
-                            "Engine analysis",
-                            theme::FONT_SIZE_SM,
-                            theme::COLOR_TEXT_PRIMARY,
-                        ))
-                        .child(ui::text(
-                            if engine_on { "On" } else { "Off" },
-                            theme::FONT_SIZE_SM,
-                            if engine_on {
-                                theme::COLOR_PRIMARY_TEXT
-                            } else {
-                                theme::COLOR_TEXT_DIMMED
-                            },
-                        )),
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(theme::SPACE_XXS))
+                                .child(ui::text(
+                                    "Engine analysis",
+                                    theme::FONT_SIZE_SM,
+                                    theme::COLOR_TEXT_PRIMARY,
+                                ))
+                                .child(ui::text(
+                                    if engine_on { "On" } else { "Off" },
+                                    theme::FONT_SIZE_SM,
+                                    if engine_on {
+                                        theme::COLOR_PRIMARY_TEXT
+                                    } else {
+                                        theme::COLOR_TEXT_DIMMED
+                                    },
+                                )),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(theme::SPACE_XXS))
+                                .child(ui::icon_button(
+                                    "toggle-engine",
+                                    if engine_on {
+                                        "icons/player-pause.svg"
+                                    } else {
+                                        "icons/player-play.svg"
+                                    },
+                                    theme::SIZE_ICON_SM,
+                                    theme::COLOR_TEXT_DIMMED,
+                                    cx.listener(|this, _, _, _| {
+                                        if let Some(tab) = this.active_analysis_mut() {
+                                            tab.engine_on = !tab.engine_on;
+                                        }
+                                        this.engine_fen = None;
+                                    }),
+                                ))
+                                .child(ui::icon_button(
+                                    "engine-settings",
+                                    "icons/settings.svg",
+                                    theme::SIZE_ICON_SM,
+                                    theme::COLOR_TEXT_DIMMED,
+                                    cx.listener(|this, _, _, _| {
+                                        if let Some(tab) = this.active_analysis_mut() {
+                                            tab.settings_open = !tab.settings_open;
+                                        }
+                                    }),
+                                )),
+                        ),
                 )
                 .child(ui::small_button(
-                    "toggle-engine",
-                    if engine_on {
-                        "Disable engine"
-                    } else {
-                        "Enable engine"
-                    },
+                    "manage-engines",
+                    "Manage engines",
                     false,
-                    cx.listener(|this, _, _, _| {
-                        if let Some(tab) = this.active_analysis_mut() {
-                            tab.engine_on = !tab.engine_on;
-                        }
-                        this.engine_fen = None;
-                    }),
+                    cx.listener(|this, _, _, _| this.set_page(Page::Engines)),
                 ))
+                .when(tab.settings_open, |this| {
+                    this.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .px(px(theme::SPACE_SM))
+                            .py(px(theme::SPACE_XS))
+                            .rounded(px(theme::RADIUS_INPUT))
+                            .bg(ui::color(theme::COLOR_BG_BASE))
+                            .child(ui::dimmed("Analysis depth", theme::FONT_SIZE_XS))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(theme::SPACE_XXS))
+                                    .child(ui::icon_button(
+                                        "depth-down",
+                                        "icons/chevron-left.svg",
+                                        theme::SIZE_ICON_SM,
+                                        theme::COLOR_TEXT_DIMMED,
+                                        cx.listener(|this, _, _, _| {
+                                            if let Some(tab) = this.active_analysis_mut() {
+                                                tab.depth = tab.depth.max(6).saturating_sub(2);
+                                            }
+                                            this.engine_fen = None;
+                                        }),
+                                    ))
+                                    .child(ui::text(
+                                        tab.depth.to_string(),
+                                        theme::FONT_SIZE_SM,
+                                        theme::COLOR_TEXT_PRIMARY,
+                                    ))
+                                    .child(ui::icon_button(
+                                        "depth-up",
+                                        "icons/chevron-right.svg",
+                                        theme::SIZE_ICON_SM,
+                                        theme::COLOR_TEXT_DIMMED,
+                                        cx.listener(|this, _, _, _| {
+                                            if let Some(tab) = this.active_analysis_mut() {
+                                                tab.depth = (tab.depth + 2).min(40);
+                                            }
+                                            this.engine_fen = None;
+                                        }),
+                                    )),
+                            ),
+                    )
+                })
                 .into_any_element(),
         );
         if engine_path.is_empty() {
@@ -823,7 +989,7 @@ impl ChessLab {
             .into_any_element()
     }
 
-    fn info_panel(&self, tab: &AnalysisTab) -> AnyElement {
+    fn info_panel(&self, tab: &AnalysisTab, cx: &mut Context<Self>) -> AnyElement {
         let mut rows: Vec<AnyElement> = Vec::new();
         for (key, value) in tab.game.headers.entries() {
             rows.push(
@@ -845,6 +1011,8 @@ impl ChessLab {
             );
         }
         rows.push(ui::divider().into_any_element());
+        let fen = tab.game.current_fen();
+        let copy = fen.clone();
         rows.push(
             div()
                 .flex()
@@ -852,10 +1020,32 @@ impl ChessLab {
                 .gap(px(theme::SPACE_XXS))
                 .child(ui::dimmed("FEN", theme::FONT_SIZE_XS))
                 .child(ui::text(
-                    tab.game.current_fen(),
+                    fen,
                     theme::FONT_SIZE_XS,
                     theme::COLOR_TEXT_PRIMARY,
                 ))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(theme::SPACE_XS))
+                        .child(ui::small_button(
+                            "info-edit-fen",
+                            "Edit position",
+                            false,
+                            cx.listener(|this, _, _, _| this.edit_position()),
+                        ))
+                        .child(ui::small_button(
+                            "info-copy-fen",
+                            "Copy FEN",
+                            false,
+                            cx.listener(move |this, _, _, cx| {
+                                cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                    copy.clone(),
+                                ));
+                                this.push_toast("FEN copied".to_string());
+                            }),
+                        )),
+                )
                 .into_any_element(),
         );
         rows.push(
@@ -991,6 +1181,21 @@ impl ChessLab {
                     .flex()
                     .items_center()
                     .gap(px(theme::SPACE_XXS))
+                    .child(ui::icon_button(
+                        "notation-eye",
+                        if tab.notation_hidden {
+                            "icons/eye-off.svg"
+                        } else {
+                            "icons/eye.svg"
+                        },
+                        theme::SIZE_ICON_SM,
+                        theme::COLOR_TEXT_DIMMED,
+                        cx.listener(|this, _, _, _| {
+                            if let Some(tab) = this.active_analysis_mut() {
+                                tab.notation_hidden = !tab.notation_hidden;
+                            }
+                        }),
+                    ))
                     .child(ui::dimmed(
                         if tab.game.sans.is_empty() {
                             "No moves".to_string()
@@ -1000,12 +1205,16 @@ impl ChessLab {
                         theme::FONT_SIZE_XS,
                     ))
                     .child(ui::small_button(
-                        "save-pgn",
-                        "Save",
+                        "copy-pgn",
+                        "Copy PGN",
                         false,
-                        cx.listener(|this, _, _, _| match this.save_active(true) {
-                            Ok(path) => this.push_toast(format!("Saved {}", path.display())),
-                            Err(err) => this.push_toast(err),
+                        cx.listener(|this, _, _, cx| {
+                            if let Some(tab) = this.active_analysis() {
+                                cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                    tab.game.to_pgn(),
+                                ));
+                                this.push_toast("PGN copied".to_string());
+                            }
                         }),
                     )),
             );
@@ -1018,7 +1227,12 @@ impl ChessLab {
             .p(px(theme::SIZE_DETAIL_PAD))
             .flex()
             .flex_col()
-            .children(rows);
+            .when(tab.notation_hidden, |this| {
+                this.items_center()
+                    .justify_center()
+                    .child(ui::dimmed("Moves hidden", theme::FONT_SIZE_SM))
+            })
+            .when(!tab.notation_hidden, |this| this.children(rows));
 
         div()
             .w_full()
