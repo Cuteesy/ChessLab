@@ -364,11 +364,11 @@ impl ChessLab {
     }
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let content = if self.page == Page::Home {
+        let content: AnyElement = if self.page == Page::Home {
             let mut column = div().flex_1().min_w(px(0.0)).h_full().flex().flex_col();
             column = column.child(self.tab_strip(cx));
             column = column.child(self.tab_content(window, cx));
-            column
+            column.into_any_element()
         } else {
             div()
                 .id("page-scroll")
@@ -378,6 +378,7 @@ impl ChessLab {
                 .overflow_y_scroll()
                 .p(px(theme::SIZE_PAGE_PAD))
                 .child(self.page_content(cx))
+                .into_any_element()
         };
 
         div()
