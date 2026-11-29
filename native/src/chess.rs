@@ -62,6 +62,8 @@ impl Headers {
 pub struct MoveAnimation {
     pub from: Square,
     pub to: Square,
+    /// The rook square movement produced by castling, if any.
+    pub rook: Option<(Square, Square)>,
     pub seq: u64,
 }
 
@@ -164,6 +166,7 @@ impl GameState {
         self.anim = Some(MoveAnimation {
             from,
             to,
+            rook: rook_move(&mv),
             seq: self.anim_seq,
         });
         self.anim_seq += 1;
@@ -186,6 +189,7 @@ impl GameState {
             self.anim = Some(MoveAnimation {
                 from: *to,
                 to: *from,
+                rook: castle_rook(*to, *from),
                 seq: self.anim_seq,
             });
             self.anim_seq += 1;
@@ -199,6 +203,7 @@ impl GameState {
                 self.anim = Some(MoveAnimation {
                     from: *from,
                     to: *to,
+                    rook: castle_rook(*from, *to),
                     seq: self.anim_seq,
                 });
                 self.anim_seq += 1;
@@ -328,6 +333,48 @@ pub fn parse_fen(fen: &str) -> Result<Chess> {
 
 pub fn fen_of(position: &Chess) -> String {
     Fen::from_position(position, EnPassantMode::Legal).to_string()
+}
+
+fn castle_rook(from: Square, to: Square) -> Option<(Square, Square)> {
+    if from.file().to_u32().abs_diff(to.file().to_u32()) < 2 {
+        return None;
+    }
+    let rank = to.rank();
+    if to.file() == File::G {
+        Some((
+            Square::from_coords(File::H, rank),
+            Square::from_coords(File::F, rank),
+        ))
+    } else if to.file() == File::C {
+        Some((
+            Square::from_coords(File::A, rank),
+            Square::from_coords(File::D, rank),
+        ))
+    } else if from.file() == File::G {
+        Some((
+            Square::from_coords(File::F, rank),
+            Square::from_coords(File::H, rank),
+        ))
+    } else if from.file() == File::C {
+        Some((
+            Square::from_coords(File::D, rank),
+            Square::from_coords(File::A, rank),
+        ))
+    } else {
+        None
+    }
+}
+
+fn rook_move(mv: &Move) -> Option<(Square, Square)> {
+    let Move::Castle { king, rook } = *mv else {
+        return None;
+    };
+    let to = if rook.file().to_u32() > king.file().to_u32() {
+        Square::from_coords(File::F, king.rank())
+    } else {
+        Square::from_coords(File::D, king.rank())
+    };
+    Some((rook, to))
 }
 
 pub fn move_squares(mv: &Move) -> Option<(Square, Square)> {

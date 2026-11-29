@@ -182,16 +182,26 @@ pub(crate) fn chessboard(
             };
             let mut element: AnyElement = piece_at(left, top).into_any_element();
             if let Some(anim) = animation {
-                if anim.to == sq && anim.from != anim.to && animation_ms > 0.0 {
-                    let dx = (chess::file_from_left(anim.from, flipped) as f32
-                        - chess::file_from_left(anim.to, flipped) as f32)
+                let moving_from = if anim.to == sq {
+                    Some(anim.from)
+                } else if anim.rook.is_some_and(|(_, to)| to == sq) {
+                    anim.rook.map(|(from, _)| from)
+                } else {
+                    None
+                };
+                if let Some(from) = moving_from.filter(|from| *from != sq) {
+                    let dx = (chess::file_from_left(from, flipped) as f32
+                        - chess::file_from_left(sq, flipped) as f32)
                         * square;
-                    let dy = (chess::rank_from_top(anim.from, flipped) as f32
-                        - chess::rank_from_top(anim.to, flipped) as f32)
+                    let dy = (chess::rank_from_top(from, flipped) as f32
+                        - chess::rank_from_top(sq, flipped) as f32)
                         * square;
                     element = piece_at(left, top)
                         .with_animation(
-                            ElementId::named_usize("piece-anim", anim.seq as usize),
+                            ElementId::named_usize(
+                                "piece-anim",
+                                (anim.seq as usize) * 64 + (row * 8 + col) as usize,
+                            ),
                             Animation::new(std::time::Duration::from_millis(animation_ms as u64))
                                 .with_easing(|t| {
                                     if t < 0.5 {
