@@ -263,8 +263,8 @@ impl ChessLab {
             return div().into_any_element();
         };
         let viewport = window.viewport_size();
-        let content_w = viewport.width.0 - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
-        let content_h = viewport.height.0
+        let content_w = f32::from(viewport.width) - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
+        let content_h = f32::from(viewport.height)
             - theme::SIZE_TITLEBAR
             - theme::SIZE_TABBAR
             - theme::SIZE_PAGE_PAD * 2.0;
@@ -589,7 +589,7 @@ impl ChessLab {
                 )
                 .into_any_element(),
         );
-        children.push(ui::divider());
+        children.push(ui::divider().into_any_element());
         children.push(
             div()
                 .flex()
@@ -607,7 +607,7 @@ impl ChessLab {
                 ))
                 .into_any_element(),
         );
-        children.push(ui::divider());
+        children.push(ui::divider().into_any_element());
         children.push(
             div()
                 .flex()
@@ -651,10 +651,13 @@ impl ChessLab {
                 .into_any_element(),
         );
         if engine_path.is_empty() {
-            children.push(ui::dimmed(
-                "No UCI engine found. Set a path in Settings.",
-                theme::FONT_SIZE_XS,
-            ));
+            children.push(
+                ui::dimmed(
+                    "No UCI engine found. Set a path in Settings.",
+                    theme::FONT_SIZE_XS,
+                )
+                .into_any_element(),
+            );
         } else {
             children.push(
                 div()
@@ -666,15 +669,18 @@ impl ChessLab {
             );
         }
         if let Some(mate) = mate {
-            children.push(ui::text(
-                if mate > 0 {
-                    format!("White mates in {mate}")
-                } else {
-                    format!("Black mates in {}", mate.abs())
-                },
-                theme::FONT_SIZE_XS,
-                theme::COLOR_TEXT_DIMMED,
-            ));
+            children.push(
+                ui::text(
+                    if mate > 0 {
+                        format!("White mates in {mate}")
+                    } else {
+                        format!("Black mates in {}", mate.abs())
+                    },
+                    theme::FONT_SIZE_XS,
+                    theme::COLOR_TEXT_DIMMED,
+                )
+                .into_any_element(),
+            );
         }
 
         div()
@@ -765,32 +771,41 @@ impl ChessLab {
             );
         }
         let mut children: Vec<AnyElement> = Vec::new();
-        children.push(ui::medium(
-            format!("Move {}", tab.game.index),
-            theme::FONT_SIZE_SM,
-            theme::COLOR_TEXT_PRIMARY,
-        ));
-        children.push(ui::dimmed(
-            if comment.is_empty() {
-                "No comment on this move".to_string()
-            } else {
-                comment
-            },
-            theme::FONT_SIZE_SM,
-        ));
+        children.push(
+            ui::medium(
+                format!("Move {}", tab.game.index),
+                theme::FONT_SIZE_SM,
+                theme::COLOR_TEXT_PRIMARY,
+            )
+            .into_any_element(),
+        );
+        children.push(
+            ui::dimmed(
+                if comment.is_empty() {
+                    "No comment on this move".to_string()
+                } else {
+                    comment
+                },
+                theme::FONT_SIZE_SM,
+            )
+            .into_any_element(),
+        );
         let current = comment.clone();
-        children.push(ui::small_button(
-            "edit-comment",
-            "Edit comment",
-            false,
-            cx.listener(move |this, _, _, _| {
-                let mut modal =
-                    Modal::with_fields(ModalKind::Annotate, "Annotate move", &["Comment"]);
-                modal.fields[0] = current.clone();
-                this.open_modal(modal);
-            }),
-        ));
-        children.push(ui::divider());
+        children.push(
+            ui::small_button(
+                "edit-comment",
+                "Edit comment",
+                false,
+                cx.listener(move |this, _, _, _| {
+                    let mut modal =
+                        Modal::with_fields(ModalKind::Annotate, "Annotate move", &["Comment"]);
+                    modal.fields[0] = current.clone();
+                    this.open_modal(modal);
+                }),
+            )
+            .into_any_element(),
+        );
+        children.push(ui::divider().into_any_element());
         children.extend(rows);
         div()
             .flex()

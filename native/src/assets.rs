@@ -6,77 +6,195 @@ use gpui::{AssetSource, SharedString};
 /// Embeds the original ChessLab assets so the binary is self-contained.
 pub struct Assets;
 
-macro_rules! asset {
-    ($path:literal, $file:literal) => {
-        $path => Some(Cow::Borrowed(include_bytes!(concat!("../assets/", $file)).as_slice())),
-    };
-}
-
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         Ok(match path {
-            asset!("icons/book.svg", "icons/book.svg"),
-            asset!("icons/brush.svg", "icons/brush.svg"),
-            asset!("icons/camera.svg", "icons/camera.svg"),
-            asset!("icons/chess.svg", "icons/chess.svg"),
-            asset!("icons/chessboard.svg", "icons/chessboard.svg"),
-            asset!("icons/chevron-down.svg", "icons/chevron-down.svg"),
-            asset!("icons/chevron-left.svg", "icons/chevron-left.svg"),
-            asset!("icons/chevron-right.svg", "icons/chevron-right.svg"),
-            asset!("icons/clock.svg", "icons/clock.svg"),
-            asset!("icons/cpu.svg", "icons/cpu.svg"),
-            asset!("icons/database.svg", "icons/database.svg"),
-            asset!("icons/device-floppy.svg", "icons/device-floppy.svg"),
-            asset!("icons/dots.svg", "icons/dots.svg"),
-            asset!("icons/download.svg", "icons/download.svg"),
-            asset!("icons/edit.svg", "icons/edit.svg"),
-            asset!("icons/eraser.svg", "icons/eraser.svg"),
-            asset!("icons/external-link.svg", "icons/external-link.svg"),
-            asset!("icons/file-import.svg", "icons/file-import.svg"),
-            asset!("icons/file-plus.svg", "icons/file-plus.svg"),
-            asset!("icons/file-text.svg", "icons/file-text.svg"),
-            asset!("icons/files.svg", "icons/files.svg"),
-            asset!("icons/flag.svg", "icons/flag.svg"),
-            asset!("icons/folder-plus.svg", "icons/folder-plus.svg"),
-            asset!("icons/folder.svg", "icons/folder.svg"),
-            asset!("icons/info-circle.svg", "icons/info-circle.svg"),
-            asset!("icons/keyboard.svg", "icons/keyboard.svg"),
-            asset!("icons/logo.svg", "icons/logo.svg"),
-            asset!("icons/mouse.svg", "icons/mouse.svg"),
-            asset!("icons/notes.svg", "icons/notes.svg"),
-            asset!("icons/player-pause.svg", "icons/player-pause.svg"),
-            asset!("icons/player-play.svg", "icons/player-play.svg"),
-            asset!("icons/player-skip-back.svg", "icons/player-skip-back.svg"),
-            asset!("icons/player-skip-forward.svg", "icons/player-skip-forward.svg"),
-            asset!("icons/player-track-next.svg", "icons/player-track-next.svg"),
-            asset!("icons/plus.svg", "icons/plus.svg"),
-            asset!("icons/puzzle.svg", "icons/puzzle.svg"),
-            asset!("icons/refresh.svg", "icons/refresh.svg"),
-            asset!("icons/reload.svg", "icons/reload.svg"),
-            asset!("icons/search.svg", "icons/search.svg"),
-            asset!("icons/settings.svg", "icons/settings.svg"),
-            asset!("icons/switch-vertical.svg", "icons/switch-vertical.svg"),
-            asset!("icons/target-arrow.svg", "icons/target-arrow.svg"),
-            asset!("icons/target.svg", "icons/target.svg"),
-            asset!("icons/trash.svg", "icons/trash.svg"),
-            asset!("icons/user.svg", "icons/user.svg"),
-            asset!("icons/volume.svg", "icons/volume.svg"),
-            asset!("icons/wand.svg", "icons/wand.svg"),
-            asset!("icons/x.svg", "icons/x.svg"),
-            asset!("icons/zoom-check.svg", "icons/zoom-check.svg"),
-            asset!("pieces/bishop_black.svg", "pieces/bishop_black.svg"),
-            asset!("pieces/bishop_white.svg", "pieces/bishop_white.svg"),
-            asset!("pieces/king_black.svg", "pieces/king_black.svg"),
-            asset!("pieces/king_white.svg", "pieces/king_white.svg"),
-            asset!("pieces/knight_black.svg", "pieces/knight_black.svg"),
-            asset!("pieces/knight_white.svg", "pieces/knight_white.svg"),
-            asset!("pieces/pawn_black.svg", "pieces/pawn_black.svg"),
-            asset!("pieces/pawn_white.svg", "pieces/pawn_white.svg"),
-            asset!("pieces/queen_black.svg", "pieces/queen_black.svg"),
-            asset!("pieces/queen_white.svg", "pieces/queen_white.svg"),
-            asset!("pieces/rook_black.svg", "pieces/rook_black.svg"),
-            asset!("pieces/rook_white.svg", "pieces/rook_white.svg"),
-            asset!("board-gray.svg", "board-gray.svg"),
+            "icons/book.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/book.svg")).as_slice(),
+            )),
+            "icons/brush.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/brush.svg")).as_slice(),
+            )),
+            "icons/camera.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/camera.svg")).as_slice(),
+            )),
+            "icons/chess.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/chess.svg")).as_slice(),
+            )),
+            "icons/chessboard.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/chessboard.svg")).as_slice(),
+            )),
+            "icons/chevron-down.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/chevron-down.svg")).as_slice(),
+            )),
+            "icons/chevron-left.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/chevron-left.svg")).as_slice(),
+            )),
+            "icons/chevron-right.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/chevron-right.svg")).as_slice(),
+            )),
+            "icons/clock.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/clock.svg")).as_slice(),
+            )),
+            "icons/cpu.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/cpu.svg")).as_slice(),
+            )),
+            "icons/database.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/database.svg")).as_slice(),
+            )),
+            "icons/device-floppy.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/device-floppy.svg")).as_slice(),
+            )),
+            "icons/dots.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/dots.svg")).as_slice(),
+            )),
+            "icons/download.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/download.svg")).as_slice(),
+            )),
+            "icons/edit.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/edit.svg")).as_slice(),
+            )),
+            "icons/eraser.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/eraser.svg")).as_slice(),
+            )),
+            "icons/external-link.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/external-link.svg")).as_slice(),
+            )),
+            "icons/file-import.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/file-import.svg")).as_slice(),
+            )),
+            "icons/file-plus.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/file-plus.svg")).as_slice(),
+            )),
+            "icons/file-text.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/file-text.svg")).as_slice(),
+            )),
+            "icons/files.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/files.svg")).as_slice(),
+            )),
+            "icons/flag.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/flag.svg")).as_slice(),
+            )),
+            "icons/folder-plus.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/folder-plus.svg")).as_slice(),
+            )),
+            "icons/folder.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/folder.svg")).as_slice(),
+            )),
+            "icons/info-circle.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/info-circle.svg")).as_slice(),
+            )),
+            "icons/keyboard.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/keyboard.svg")).as_slice(),
+            )),
+            "icons/logo.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/logo.svg")).as_slice(),
+            )),
+            "icons/mouse.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/mouse.svg")).as_slice(),
+            )),
+            "icons/notes.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/notes.svg")).as_slice(),
+            )),
+            "icons/player-pause.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/player-pause.svg")).as_slice(),
+            )),
+            "icons/player-play.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/player-play.svg")).as_slice(),
+            )),
+            "icons/player-skip-back.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/player-skip-back.svg")).as_slice(),
+            )),
+            "icons/player-skip-forward.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/player-skip-forward.svg")).as_slice(),
+            )),
+            "icons/player-track-next.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/player-track-next.svg")).as_slice(),
+            )),
+            "icons/plus.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/plus.svg")).as_slice(),
+            )),
+            "icons/puzzle.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/puzzle.svg")).as_slice(),
+            )),
+            "icons/refresh.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/refresh.svg")).as_slice(),
+            )),
+            "icons/reload.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/reload.svg")).as_slice(),
+            )),
+            "icons/search.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/search.svg")).as_slice(),
+            )),
+            "icons/settings.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/settings.svg")).as_slice(),
+            )),
+            "icons/switch-vertical.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/switch-vertical.svg")).as_slice(),
+            )),
+            "icons/target-arrow.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/target-arrow.svg")).as_slice(),
+            )),
+            "icons/target.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/target.svg")).as_slice(),
+            )),
+            "icons/trash.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/trash.svg")).as_slice(),
+            )),
+            "icons/user.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/user.svg")).as_slice(),
+            )),
+            "icons/volume.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/volume.svg")).as_slice(),
+            )),
+            "icons/wand.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/wand.svg")).as_slice(),
+            )),
+            "icons/x.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/x.svg")).as_slice(),
+            )),
+            "icons/zoom-check.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "icons/zoom-check.svg")).as_slice(),
+            )),
+            "pieces/bishop_black.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/bishop_black.svg")).as_slice(),
+            )),
+            "pieces/bishop_white.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/bishop_white.svg")).as_slice(),
+            )),
+            "pieces/king_black.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/king_black.svg")).as_slice(),
+            )),
+            "pieces/king_white.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/king_white.svg")).as_slice(),
+            )),
+            "pieces/knight_black.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/knight_black.svg")).as_slice(),
+            )),
+            "pieces/knight_white.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/knight_white.svg")).as_slice(),
+            )),
+            "pieces/pawn_black.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/pawn_black.svg")).as_slice(),
+            )),
+            "pieces/pawn_white.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/pawn_white.svg")).as_slice(),
+            )),
+            "pieces/queen_black.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/queen_black.svg")).as_slice(),
+            )),
+            "pieces/queen_white.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/queen_white.svg")).as_slice(),
+            )),
+            "pieces/rook_black.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/rook_black.svg")).as_slice(),
+            )),
+            "pieces/rook_white.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "pieces/rook_white.svg")).as_slice(),
+            )),
+            "board-gray.svg" => Some(Cow::Borrowed(
+                include_bytes!(concat!("../assets/", "board-gray.svg")).as_slice(),
+            )),
             _ => None,
         })
     }

@@ -701,24 +701,30 @@ impl ChessLab {
 
     fn files_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut header_actions: Vec<AnyElement> = Vec::new();
-        header_actions.push(ui::small_button(
-            "files-refresh",
-            "Refresh",
-            false,
-            cx.listener(|this, _, _, _| this.refresh_files()),
-        ));
-        header_actions.push(ui::small_button(
-            "files-open",
-            "Open file",
-            true,
-            cx.listener(|this, _, _, _| {
-                this.open_modal(Modal::with_fields(
-                    ModalKind::OpenFile,
-                    "Open file",
-                    &["/path/to/game.pgn"],
-                ));
-            }),
-        ));
+        header_actions.push(
+            ui::small_button(
+                "files-refresh",
+                "Refresh",
+                false,
+                cx.listener(|this, _, _, _| this.refresh_files()),
+            )
+            .into_any_element(),
+        );
+        header_actions.push(
+            ui::small_button(
+                "files-open",
+                "Open file",
+                true,
+                cx.listener(|this, _, _, _| {
+                    this.open_modal(Modal::with_fields(
+                        ModalKind::OpenFile,
+                        "Open file",
+                        &["/path/to/game.pgn"],
+                    ));
+                }),
+            )
+            .into_any_element(),
+        );
 
         let mut rows: Vec<AnyElement> = Vec::new();
         for (index, file) in self.files.iter().enumerate() {
@@ -1077,10 +1083,13 @@ impl ChessLab {
         };
         let mut children: Vec<AnyElement> = Vec::new();
         children.push(ui::page_title("Engines").into_any_element());
-        children.push(ui::dimmed(
-            "UCI engines provide analysis and computer opponents.",
-            theme::FONT_SIZE_SM,
-        ));
+        children.push(
+            ui::dimmed(
+                "UCI engines provide analysis and computer opponents.",
+                theme::FONT_SIZE_SM,
+            )
+            .into_any_element(),
+        );
         children.push(
             div()
                 .flex()
@@ -1375,15 +1384,18 @@ impl ChessLab {
         ));
 
         let mut engine_children: Vec<AnyElement> = Vec::new();
-        engine_children.push(ui::text(
-            if self.settings.engine_path.is_empty() {
-                "No engine configured".to_string()
-            } else {
-                self.settings.engine_path.clone()
-            },
-            theme::FONT_SIZE_SM,
-            theme::COLOR_TEXT_PRIMARY,
-        ));
+        engine_children.push(
+            ui::text(
+                if self.settings.engine_path.is_empty() {
+                    "No engine configured".to_string()
+                } else {
+                    self.settings.engine_path.clone()
+                },
+                theme::FONT_SIZE_SM,
+                theme::COLOR_TEXT_PRIMARY,
+            )
+            .into_any_element(),
+        );
         engine_children.push(
             div()
                 .flex()
@@ -1419,25 +1431,29 @@ impl ChessLab {
         );
 
         let mut data_children: Vec<AnyElement> = Vec::new();
-        data_children.push(ui::dimmed(
-            format!("Games: {}", self.documents_dir.display()),
-            theme::FONT_SIZE_XS,
-        ));
-        data_children.push(ui::dimmed(
-            format!("Data: {}", self.data_dir.display()),
-            theme::FONT_SIZE_XS,
-        ));
-        data_children.push(ui::small_button(
-            "settings-open-folder",
-            "Open documents folder",
-            false,
-            {
+        data_children.push(
+            ui::dimmed(
+                format!("Games: {}", self.documents_dir.display()),
+                theme::FONT_SIZE_XS,
+            )
+            .into_any_element(),
+        );
+        data_children.push(
+            ui::dimmed(
+                format!("Data: {}", self.data_dir.display()),
+                theme::FONT_SIZE_XS,
+            )
+            .into_any_element(),
+        );
+        data_children.push(
+            ui::small_button("settings-open-folder", "Open documents folder", false, {
                 let dir = self.documents_dir.clone();
                 move |_, _, _| {
                     let _ = Command::new("xdg-open").arg(&dir).spawn();
                 }
-            },
-        ));
+            })
+            .into_any_element(),
+        );
 
         let mut content: Vec<AnyElement> = Vec::new();
         content.push(
@@ -1505,9 +1521,9 @@ impl ChessLab {
                 "A native Rust port of the ChessLab desktop app. Analysis, play, PGN import/export and puzzles run locally. OAuth accounts and DuckDB databases are not ported.",
                 theme::FONT_SIZE_SM,
                 theme::COLOR_TEXT_PRIMARY,
-            ));
+            ).into_any_element());
             let close = cx.listener(|this, _, _, _| this.close_modal());
-            children.push(ui::button("about-close", "Close", true, close));
+            children.push(ui::button("about-close", "Close", true, close).into_any_element());
         } else {
             let field_width = theme::SIZE_MODAL_WIDTH - theme::SIZE_MODAL_PAD * 2.0;
             for (index, placeholder) in modal.placeholders.iter().enumerate() {
@@ -1515,6 +1531,7 @@ impl ChessLab {
                 let focused = modal.focus == index;
                 let mut field = div()
                     .w_full()
+                    .id(("modal-field", index))
                     .cursor_text()
                     .child(ui::field(&value, placeholder, focused, field_width))
                     .on_click(cx.listener(move |this, _, _, _| {
@@ -1528,11 +1545,10 @@ impl ChessLab {
                 children.push(field.into_any_element());
             }
             if let Some(error) = &modal.error {
-                children.push(ui::text(
-                    error.clone(),
-                    theme::FONT_SIZE_XS,
-                    theme::COLOR_ERROR,
-                ));
+                children.push(
+                    ui::text(error.clone(), theme::FONT_SIZE_XS, theme::COLOR_ERROR)
+                        .into_any_element(),
+                );
             }
             let submit_label = match modal.kind {
                 ModalKind::ImportPgn => "Import",

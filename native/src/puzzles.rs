@@ -71,8 +71,8 @@ impl ChessLab {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let viewport = window.viewport_size();
-        let content_w = viewport.width.0 - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
-        let content_h = viewport.height.0
+        let content_w = f32::from(viewport.width) - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
+        let content_h = f32::from(viewport.height)
             - theme::SIZE_TITLEBAR
             - theme::SIZE_TABBAR
             - theme::SIZE_PAGE_PAD * 2.0;
@@ -158,7 +158,7 @@ impl ChessLab {
                     .into_any_element(),
             );
         }
-        children.push(ui::divider());
+        children.push(ui::divider().into_any_element());
         children.push(
             div()
                 .rounded(px(theme::RADIUS_INPUT))
@@ -189,48 +189,60 @@ impl ChessLab {
                 ))
                 .into_any_element(),
         );
-        children.push(ui::divider());
+        children.push(ui::divider().into_any_element());
         children.push(div().flex_1().into_any_element());
         if self.puzzle.status == PuzzleStatus::Incomplete && !self.puzzle.revealed {
-            children.push(ui::button(
-                "puzzle-solution",
-                "Show solution",
-                false,
-                cx.listener(|this, _, _, _| {
-                    this.puzzle.reveal();
-                }),
-            ));
+            children.push(
+                ui::button(
+                    "puzzle-solution",
+                    "Show solution",
+                    false,
+                    cx.listener(|this, _, _, _| {
+                        this.puzzle.reveal();
+                    }),
+                )
+                .into_any_element(),
+            );
         } else {
-            children.push(ui::button(
-                "puzzle-retry",
-                "Retry puzzle",
-                true,
-                cx.listener(|this, _, _, _| {
-                    let puzzle = this.puzzles.get(this.puzzle.index).cloned();
-                    if let Some(puzzle) = puzzle {
-                        this.puzzle.load(puzzle);
-                    }
-                }),
-            ));
-            children.push(ui::button(
-                "puzzle-next",
-                "Next puzzle",
-                false,
-                cx.listener(|this, _, _, _| this.next_puzzle()),
-            ));
+            children.push(
+                ui::button(
+                    "puzzle-retry",
+                    "Retry puzzle",
+                    true,
+                    cx.listener(|this, _, _, _| {
+                        let puzzle = this.puzzles.get(this.puzzle.index).cloned();
+                        if let Some(puzzle) = puzzle {
+                            this.puzzle.load(puzzle);
+                        }
+                    }),
+                )
+                .into_any_element(),
+            );
+            children.push(
+                ui::button(
+                    "puzzle-next",
+                    "Next puzzle",
+                    false,
+                    cx.listener(|this, _, _, _| this.next_puzzle()),
+                )
+                .into_any_element(),
+            );
         }
-        children.push(ui::small_button(
-            "puzzle-add",
-            "Add puzzle",
-            false,
-            cx.listener(|this, _, _, _| {
-                this.open_modal(Modal::with_fields(
-                    ModalKind::NewPuzzle,
-                    "Add puzzle",
-                    &["FEN", "Solution moves (UCI, space separated)"],
-                ));
-            }),
-        ));
+        children.push(
+            ui::small_button(
+                "puzzle-add",
+                "Add puzzle",
+                false,
+                cx.listener(|this, _, _, _| {
+                    this.open_modal(Modal::with_fields(
+                        ModalKind::NewPuzzle,
+                        "Add puzzle",
+                        &["FEN", "Solution moves (UCI, space separated)"],
+                    ));
+                }),
+            )
+            .into_any_element(),
+        );
 
         let side = div()
             .w(px(theme::SIZE_MODAL_WIDTH))

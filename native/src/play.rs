@@ -60,8 +60,8 @@ impl ChessLab {
 
     pub(crate) fn play_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let viewport = window.viewport_size();
-        let content_w = viewport.width.0 - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
-        let content_h = viewport.height.0
+        let content_w = f32::from(viewport.width) - theme::SIZE_RAIL - theme::SIZE_PAGE_PAD * 2.0;
+        let content_h = f32::from(viewport.height)
             - theme::SIZE_TITLEBAR
             - theme::SIZE_TABBAR
             - theme::SIZE_PAGE_PAD * 2.0;
@@ -152,18 +152,25 @@ impl ChessLab {
         children.push(ui::page_title("Play").into_any_element());
 
         if !self.play.started {
-            children.push(ui::dimmed(
-                "Choose a colour and an opponent, then start a game.",
-                theme::FONT_SIZE_SM,
-            ));
-            children.push(ui::divider());
+            children.push(
+                ui::dimmed(
+                    "Choose a colour and an opponent, then start a game.",
+                    theme::FONT_SIZE_SM,
+                )
+                .into_any_element(),
+            );
+            children.push(ui::divider().into_any_element());
 
             let mut colours: Vec<AnyElement> = Vec::new();
             for (color, label) in [(Color::White, "White"), (Color::Black, "Black")] {
                 let active = self.play.player == color;
                 colours.push(
                     div()
-                        .id(("play-colour", color == Color::Black))
+                        .id(if color == Color::Black {
+                            "play-colour-black"
+                        } else {
+                            "play-colour-white"
+                        })
                         .flex_1()
                         .h(px(theme::SIZE_BUTTON_HEIGHT))
                         .flex()
@@ -205,7 +212,11 @@ impl ChessLab {
                 let active = self.play.human_opponent == human;
                 opponents.push(
                     div()
-                        .id(("play-opponent", human))
+                        .id(if human {
+                            "play-opponent-human"
+                        } else {
+                            "play-opponent-engine"
+                        })
                         .flex_1()
                         .h(px(theme::SIZE_BUTTON_HEIGHT))
                         .flex()
@@ -295,30 +306,36 @@ impl ChessLab {
             );
 
             if !self.play.human_opponent && self.engine.is_none() {
-                children.push(ui::text(
-                    "No UCI engine configured. Add one in Settings or choose Human.",
-                    theme::FONT_SIZE_XS,
-                    theme::COLOR_ERROR,
-                ));
+                children.push(
+                    ui::text(
+                        "No UCI engine configured. Add one in Settings or choose Human.",
+                        theme::FONT_SIZE_XS,
+                        theme::COLOR_ERROR,
+                    )
+                    .into_any_element(),
+                );
             }
 
-            children.push(ui::button(
-                "start-game",
-                "Start game",
-                true,
-                cx.listener(|this, _, _, _| this.start_play()),
-            ));
+            children.push(
+                ui::button(
+                    "start-game",
+                    "Start game",
+                    true,
+                    cx.listener(|this, _, _, _| this.start_play()),
+                )
+                .into_any_element(),
+            );
         } else {
             let side = if self.play.player == Color::White {
                 "White"
             } else {
                 "Black"
             };
-            children.push(ui::dimmed(
-                format!("You are playing {side}"),
-                theme::FONT_SIZE_SM,
-            ));
-            children.push(ui::divider());
+            children.push(
+                ui::dimmed(format!("You are playing {side}"), theme::FONT_SIZE_SM)
+                    .into_any_element(),
+            );
+            children.push(ui::divider().into_any_element());
             let status = if let Some(result) = &self.play.result {
                 result.clone()
             } else if self.play.thinking {
@@ -383,33 +400,42 @@ impl ChessLab {
             );
 
             children.push(div().flex_1().into_any_element());
-            children.push(ui::button(
-                "new-game",
-                "New game",
-                true,
-                cx.listener(|this, _, _, _| {
-                    this.play.started = false;
-                    this.play.result = None;
-                    this.engine_fen = None;
-                }),
-            ));
-            children.push(ui::small_button(
-                "flip-play",
-                "Flip board",
-                false,
-                cx.listener(|this, _, _, _| this.play.flipped = !this.play.flipped),
-            ));
-            if self.play.result.is_none() {
-                children.push(ui::small_button(
-                    "resign",
-                    "Resign",
-                    false,
+            children.push(
+                ui::button(
+                    "new-game",
+                    "New game",
+                    true,
                     cx.listener(|this, _, _, _| {
-                        this.play.result = Some("You resigned".to_string());
-                        this.play.thinking = false;
+                        this.play.started = false;
+                        this.play.result = None;
                         this.engine_fen = None;
                     }),
-                ));
+                )
+                .into_any_element(),
+            );
+            children.push(
+                ui::small_button(
+                    "flip-play",
+                    "Flip board",
+                    false,
+                    cx.listener(|this, _, _, _| this.play.flipped = !this.play.flipped),
+                )
+                .into_any_element(),
+            );
+            if self.play.result.is_none() {
+                children.push(
+                    ui::small_button(
+                        "resign",
+                        "Resign",
+                        false,
+                        cx.listener(|this, _, _, _| {
+                            this.play.result = Some("You resigned".to_string());
+                            this.play.thinking = false;
+                            this.engine_fen = None;
+                        }),
+                    )
+                    .into_any_element(),
+                );
             }
         }
 

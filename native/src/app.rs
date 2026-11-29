@@ -11,7 +11,6 @@ use shakmaty::{Color, Position, Square};
 
 use crate::chess::{self, GameState};
 use crate::engine::Engine;
-use crate::theme;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -986,7 +985,7 @@ impl ChessLab {
                 if let Some(tab) = self.active_analysis_mut() {
                     tab.comments.retain(|(ply, _)| *ply != index);
                     if !text.is_empty() {
-                        tab.comments.push((index, text));
+                        tab.comments.push((index, text.clone()));
                     }
                     tab.comment = text;
                 }
