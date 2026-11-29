@@ -150,13 +150,13 @@ impl Render for FloatingBoard {
                     .bg(ui::color(theme::COLOR_BG_SURFACE))
                     .border_b_1()
                     .border_color(ui::color(theme::COLOR_BORDER_SUBTLE))
-                    .window_control_area(WindowControlArea::Drag)
                     .child(
                         div()
                             .flex()
                             .flex_row()
                             .items_center()
                             .gap(px(theme::SPACE_XS))
+                            .window_control_area(WindowControlArea::Drag)
                             .child(
                                 div()
                                     .text_size(px(theme::FONT_SIZE_XS))
