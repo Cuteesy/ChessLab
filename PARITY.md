@@ -20,9 +20,9 @@
 In scope and ported in this pass:
 
 - Shell: title bar, menus, window controls, left rail, tab strip, tabs, home cards, recent files.
-- Analysis board: legal move input, board flip, move history/notation, keyboard navigation, UCI engine analysis (depth, eval, principal variation), PGN import/export, autosave, comment storage, position search across loaded PGN databases, header/FEN info.
-- Play: engine or hot-seat opponent, colour choice, eight strength levels, resign, result detection, flip.
-- Puzzles: bundled mate/tactic set, solution checking, opponent replies, retry, reveal, custom FEN+solution puzzles.
+- Analysis board: legal move input, board flip, move history/notation, keyboard navigation, UCI engine analysis (depth, eval, principal variation), PGN import/export, autosave, comment storage, position search across loaded PGN databases, header/FEN info. The board action rail exposes play-from-here, edit position, playing-side choice, save and flip; the notation footer exposes start/back/forward/end, hide moves and Copy PGN; the engine panel exposes pause, depth settings and Copy FEN/Edit position.
+- Play: engine or hot-seat opponent, colour choice, eight strength levels (hidden for human opponents), resign, analyze, new game, result detection, flip.
+- Puzzles: bundled mate/tactic set, solution checking, opponent replies, retry, hint, reveal, new/analyze/clear actions, custom FEN+solution puzzles.
 - Files: scans `~/Documents/ChessLab` for PGNs, open, refresh.
 - Databases: PGN collections, game list, open game in analysis. DuckDB is **not** ported.
 - Engines: Stockfish discovery (PATH and common locations), explicit path, restart.
@@ -59,11 +59,11 @@ Out of scope / **not ported** (documented rather than faked):
 | Tab strip | active/inactive/hover | `home__default__dark__1x` | implemented; gate PASS |
 | Home cards x5 | idle/hover button | `home__default__dark__1x` | implemented; gate PASS |
 | Recent files | empty/list | `home__default__dark__1x` (empty) | implemented; gate PASS |
-| Analysis board | idle/selected/check/last-move | none | rendered and inspected; source-derived, **no reference** |
-| Analysis side panel | Analysis/Database/Annotate/Info | none | rendered and inspected; source-derived, **no reference** |
-| Notation | current/scroll | none | rendered and inspected; source-derived, **no reference** |
-| Play | setup/running/finished | none | rendered and inspected; source-derived, **no reference** |
-| Puzzles | unsolved/correct/incorrect/revealed | none | rendered and inspected; source-derived, **no reference** |
+| Analysis board | idle/selected/check/last-move; action rail; move controls | none | rendered and inspected; source-derived, **no reference** |
+| Analysis side panel | Analysis/Database/Annotate/Info; engine depth; FEN actions | none | rendered and inspected; source-derived, **no reference** |
+| Notation | current/scroll; hidden; Copy PGN | none | rendered and inspected; source-derived, **no reference** |
+| Play | setup/running/finished; resign/analyze/new/flip | none | rendered and inspected; source-derived, **no reference** |
+| Puzzles | unsolved/correct/incorrect/revealed; hint/solution/new/analyze/clear | none | rendered and inspected; source-derived, **no reference** |
 | Files/Databases/Engines/Settings/Accounts | list/empty | none | rendered and inspected; source-derived, **no reference** |
 | Modals | input/error | none | source-derived, **no reference** |
 
