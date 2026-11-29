@@ -172,8 +172,6 @@ pub(crate) fn chessboard(
             let source = format!("pieces/{role}_{colour}.svg");
             let left = chess::file_from_left(sq, flipped) as f32 * square + pad;
             let top = chess::rank_from_top(sq, flipped) as f32 * square + pad;
-            let handler = on_square.clone();
-            let click_square = sq;
             let mut inner: AnyElement = div()
                 .size(px(piece_size))
                 .child(ui::piece_image(source.clone(), piece_size))
@@ -210,15 +208,10 @@ pub(crate) fn chessboard(
             }
             pieces.push(
                 div()
-                    .id(ElementId::named_usize(
-                        "piece-hit",
-                        (row * 8 + col) as usize,
-                    ))
                     .absolute()
                     .left(px(left))
                     .top(px(top))
                     .size(px(piece_size))
-                    .on_click(move |_, window, cx| handler(&click_square, window, cx))
                     .child(inner)
                     .into_any_element(),
             );
