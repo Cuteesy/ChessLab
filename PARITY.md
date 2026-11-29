@@ -21,7 +21,7 @@ In scope and ported in this pass:
 
 - Shell: title bar, menus, window controls, left rail, tab strip, tabs, home cards, recent files.
 - Analysis board: legal move input, board flip, move history/notation, keyboard navigation, UCI engine analysis (depth, eval, principal variation), PGN import/export, autosave, comment storage, position search across loaded PGN databases, header/FEN info. The board action rail exposes play-from-here, edit position, playing-side choice, save and flip; the notation footer exposes start/back/forward/end, hide moves and Copy PGN; the engine panel exposes pause, depth settings and Copy FEN/Edit position.
-- Piece move animation: 120/200/400 ms (`fast`/`normal`/`slow`) with chessground's cubic ease-in-out; configurable under Settings > Piece Animation and persisted in `settings.conf`.
+- Piece move animation: 120/200/400 ms (`fast`/`normal`/`slow`) with chessground's cubic ease-in-out; configurable under Settings > Piece Animation and persisted in `settings.conf`. Every normal move slides the moving piece; castling also slides the rook on the same clock.
 - Application menus: File (New Tab, Open File, Exit), View (Toggle Sidebar, Toggle Tab Bar, Floating board, Reload, Toggle Fullscreen) and Help (Upstream project, Clear saved data, Open Logs, divider, About). Floating board opens a 520x600 view-only board window with turn, score, depth and close control.
 - Play: engine or hot-seat opponent, colour choice, eight strength levels (hidden for human opponents), resign, analyze, new game, result detection, flip.
 - Puzzles: bundled mate/tactic set, solution checking, opponent replies, retry, hint, reveal, new/analyze/clear actions, custom FEN+solution puzzles.
