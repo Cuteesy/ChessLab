@@ -279,58 +279,60 @@ impl ChessLab {
                     .into_any_element(),
             );
 
-            children.push(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(theme::SPACE_XXS))
-                    .child(ui::dimmed("Engine strength", theme::FONT_SIZE_XS))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .h(px(theme::SIZE_BUTTON_HEIGHT))
-                            .px(px(theme::SPACE_SM))
-                            .rounded(px(theme::RADIUS_INPUT))
-                            .bg(ui::color(theme::COLOR_BG_BASE))
-                            .border_1()
-                            .border_color(ui::color(theme::COLOR_BORDER_DEFAULT))
-                            .child(ui::medium(
-                                format!(
-                                    "Level {} · {}",
-                                    self.play.level + 1,
-                                    self.play.level_name()
+            if !self.play.human_opponent {
+                children.push(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(theme::SPACE_XXS))
+                        .child(ui::dimmed("Engine strength", theme::FONT_SIZE_XS))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .h(px(theme::SIZE_BUTTON_HEIGHT))
+                                .px(px(theme::SPACE_SM))
+                                .rounded(px(theme::RADIUS_INPUT))
+                                .bg(ui::color(theme::COLOR_BG_BASE))
+                                .border_1()
+                                .border_color(ui::color(theme::COLOR_BORDER_DEFAULT))
+                                .child(ui::medium(
+                                    format!(
+                                        "Level {} · {}",
+                                        self.play.level + 1,
+                                        self.play.level_name()
+                                    ),
+                                    theme::FONT_SIZE_SM,
+                                    theme::COLOR_TEXT_PRIMARY,
+                                ))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .gap(px(theme::SPACE_XXS))
+                                        .child(ui::icon_button(
+                                            "level-down",
+                                            "icons/chevron-left.svg",
+                                            theme::SIZE_ICON_SM,
+                                            theme::COLOR_TEXT_DIMMED,
+                                            cx.listener(|this, _, _, _| {
+                                                this.play.level = this.play.level.saturating_sub(1);
+                                            }),
+                                        ))
+                                        .child(ui::icon_button(
+                                            "level-up",
+                                            "icons/chevron-right.svg",
+                                            theme::SIZE_ICON_SM,
+                                            theme::COLOR_TEXT_DIMMED,
+                                            cx.listener(|this, _, _, _| {
+                                                this.play.level = (this.play.level + 1).min(7);
+                                            }),
+                                        )),
                                 ),
-                                theme::FONT_SIZE_SM,
-                                theme::COLOR_TEXT_PRIMARY,
-                            ))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap(px(theme::SPACE_XXS))
-                                    .child(ui::icon_button(
-                                        "level-down",
-                                        "icons/chevron-left.svg",
-                                        theme::SIZE_ICON_SM,
-                                        theme::COLOR_TEXT_DIMMED,
-                                        cx.listener(|this, _, _, _| {
-                                            this.play.level = this.play.level.saturating_sub(1);
-                                        }),
-                                    ))
-                                    .child(ui::icon_button(
-                                        "level-up",
-                                        "icons/chevron-right.svg",
-                                        theme::SIZE_ICON_SM,
-                                        theme::COLOR_TEXT_DIMMED,
-                                        cx.listener(|this, _, _, _| {
-                                            this.play.level = (this.play.level + 1).min(7);
-                                        }),
-                                    )),
-                            ),
-                    )
-                    .into_any_element(),
-            );
+                        )
+                        .into_any_element(),
+                );
+            }
 
             if !self.play.human_opponent && self.engine.is_none() {
                 children.push(

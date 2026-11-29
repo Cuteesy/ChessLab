@@ -478,6 +478,21 @@ impl ChessLab {
                 cx.listener(|this, _, _, _| this.edit_position()),
             ),
             ui::icon_button(
+                "ctl-side",
+                "icons/user.svg",
+                theme::SIZE_ICON_SM,
+                theme::COLOR_TEXT_DIMMED,
+                cx.listener(|this, _, _, _| {
+                    if let Some(tab) = this.active_analysis_mut() {
+                        tab.human_side = if tab.human_side == Color::White {
+                            Color::Black
+                        } else {
+                            Color::White
+                        };
+                    }
+                }),
+            ),
+            ui::icon_button(
                 "ctl-save",
                 "icons/device-floppy.svg",
                 theme::SIZE_ICON_SM,

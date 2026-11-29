@@ -81,6 +81,7 @@ pub struct AnalysisTab {
     pub engine_on: bool,
     pub settings_open: bool,
     pub depth: u32,
+    pub human_side: Color,
     pub notation_hidden: bool,
     pub comment: String,
     pub comments: Vec<(usize, String)>,
@@ -503,6 +504,7 @@ impl ChessLab {
             engine_on: self.engine.is_some(),
             settings_open: false,
             depth: self.hint_depth,
+            human_side: Color::White,
             notation_hidden: false,
             comment: String::new(),
             comments: Vec::new(),
@@ -733,9 +735,14 @@ impl ChessLab {
 
     /// Open a play tab seeded with the position currently under analysis.
     pub(crate) fn play_from_current(&mut self) {
-        let fen = self.active_analysis().map(|tab| tab.game.current_fen());
+        let (fen, side) = self
+            .active_analysis()
+            .map(|tab| (tab.game.current_fen(), tab.human_side))
+            .unwrap_or((None, Color::White));
         self.play = PlayTab::new();
         self.play.start_fen = fen;
+        self.play.player = side;
+        self.play.flipped = side == Color::Black;
         if let Some(index) = self.tabs.iter().position(|tab| tab.kind == TabKind::Play) {
             self.active_tab = index;
         } else {
@@ -757,6 +764,7 @@ impl ChessLab {
         let id = self.next_id;
         self.next_id += 1;
         let game = self.play.game.clone();
+        let human_side = self.play.player;
         self.analyses.push(AnalysisTab {
             id,
             game,
@@ -767,6 +775,7 @@ impl ChessLab {
             engine_on: self.engine.is_some(),
             settings_open: false,
             depth: self.hint_depth,
+            human_side,
             notation_hidden: false,
             comment: String::new(),
             comments: Vec::new(),
