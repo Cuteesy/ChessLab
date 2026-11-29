@@ -371,6 +371,7 @@ impl ChessLab {
             column
         } else {
             div()
+                .id("page-scroll")
                 .flex_1()
                 .min_w(px(0.0))
                 .h_full()
