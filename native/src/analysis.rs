@@ -172,10 +172,15 @@ pub(crate) fn chessboard(
             let source = format!("pieces/{role}_{colour}.svg");
             let left = chess::file_from_left(sq, flipped) as f32 * square + pad;
             let top = chess::rank_from_top(sq, flipped) as f32 * square + pad;
-            let mut inner: AnyElement = div()
-                .size(px(piece_size))
-                .child(ui::piece_image(source.clone(), piece_size))
-                .into_any_element();
+            let piece_at = |left: f32, top: f32| {
+                div()
+                    .absolute()
+                    .left(px(left))
+                    .top(px(top))
+                    .size(px(piece_size))
+                    .child(ui::piece_image(source.clone(), piece_size))
+            };
+            let mut element: AnyElement = piece_at(left, top).into_any_element();
             if let Some(anim) = animation {
                 if anim.to == sq && anim.from != anim.to && animation_ms > 0.0 {
                     let dx = (chess::file_from_left(anim.from, flipped) as f32
@@ -184,9 +189,7 @@ pub(crate) fn chessboard(
                     let dy = (chess::rank_from_top(anim.from, flipped) as f32
                         - chess::rank_from_top(anim.to, flipped) as f32)
                         * square;
-                    inner = div()
-                        .size(px(piece_size))
-                        .child(ui::piece_image(source, piece_size))
+                    element = piece_at(left, top)
                         .with_animation(
                             ElementId::named_usize("piece-anim", anim.seq as usize),
                             Animation::new(std::time::Duration::from_millis(animation_ms as u64))
@@ -200,21 +203,13 @@ pub(crate) fn chessboard(
                                 }),
                             move |this, t| {
                                 let rest = 1.0 - t;
-                                this.left(px(dx * rest)).top(px(dy * rest))
+                                this.left(px(left + dx * rest)).top(px(top + dy * rest))
                             },
                         )
                         .into_any_element();
                 }
             }
-            pieces.push(
-                div()
-                    .absolute()
-                    .left(px(left))
-                    .top(px(top))
-                    .size(px(piece_size))
-                    .child(inner)
-                    .into_any_element(),
-            );
+            pieces.push(element);
         }
     }
 
