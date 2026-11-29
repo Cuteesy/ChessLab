@@ -1,9 +1,16 @@
 [package]
 name = "chesslab-native"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
+description = "ChessLab, native Rust"
+license = "GPL-3.0-only"
 
 [dependencies]
 anyhow = "1.0.105"
-eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+gpui = "=0.2.2"
 shakmaty = "0.30.3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -1,7 +1,8 @@
 use std::{
     io::{BufRead, BufReader, Write},
+    path::PathBuf,
     process::{Child, ChildStdin, Command, Stdio},
-    sync::mpsc::{channel, Receiver},
+    sync::mpsc::{Receiver, channel},
 };
 
 /// Latest analysis reported by the engine for the current position.
@@ -97,6 +98,37 @@ impl Engine {
         Ok(())
     }
 
+    /// Locate a UCI engine: explicit setting, Stockfish on PATH, then common install paths.
+    pub fn discover() -> Option<String> {
+        if let Some(path) = std::env::var_os("CHESSLAB_ENGINE") {
+            return Some(path.to_string_lossy().into_owned());
+        }
+        let mut names = vec!["stockfish".to_string()];
+        if let Ok(path) = std::env::var("PATH") {
+            for dir in std::env::split_paths(&path) {
+                for name in ["stockfish", "stockfish-ubuntu-x86-64-avx2", "sf"] {
+                    let candidate = dir.join(name);
+                    if is_executable(&candidate) {
+                        return Some(candidate.to_string_lossy().into_owned());
+                    }
+                }
+            }
+        }
+        names.extend(
+            [
+                "/usr/games/stockfish",
+                "/usr/bin/stockfish",
+                "/usr/local/bin/stockfish",
+                "/snap/bin/stockfish",
+            ]
+            .into_iter()
+            .map(str::to_string),
+        );
+        names
+            .into_iter()
+            .find(|candidate| is_executable(std::path::Path::new(candidate)))
+    }
+
     pub fn analyse(&mut self, fen: &str, depth: u32) -> anyhow::Result<()> {
         self.info = Info::default();
         self.best = None;
@@ -123,6 +155,19 @@ impl Drop for Engine {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
+}
+
+fn is_executable(path: &std::path::Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.is_file()
+        && std::fs::metadata(path)
+            .map(|meta| meta.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false)
+}
+
+#[allow(dead_code)]
+fn _path_buf(path: &str) -> PathBuf {
+    PathBuf::from(path)
 }
 
 fn parse_info(line: &str) -> Info {
