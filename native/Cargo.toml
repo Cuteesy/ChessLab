@@ -8,6 +8,8 @@ license = "GPL-3.0-only"
 [dependencies]
 anyhow = "1.0.105"
 gpui = "=0.2.2"
+# xattr 0.2.3 (pulled in by gpui_http_client) needs libc::ENOATTR, removed in newer libc.
+libc = "=0.2.174"
 shakmaty = "0.30.3"
 
 [profile.release]
