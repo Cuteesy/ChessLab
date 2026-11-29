@@ -579,7 +579,7 @@ impl ChessLab {
                         .text_size(px(theme::FONT_SIZE_BODY))
                         .line_height(px(theme::SPACE_LG))
                         .text_center()
-                        .font_weight(ui::font(theme::FONT_WEIGHT_MEDIUM))
+                        .font_weight(ui::font(theme::FONT_WEIGHT_REGULAR))
                         .text_color(ui::color(theme::COLOR_TEXT_PRIMARY))
                         .child(*title),
                 )
